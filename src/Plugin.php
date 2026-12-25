@@ -32,6 +32,7 @@ final class Plugin {
 
 		if ( is_admin() ) {
 			Admin\SettingsScreen::register_hooks();
+			add_filter( 'debug_information', array( Diagnostics::class, 'site_health' ) );
 		} else {
 			add_action( 'template_redirect', array( self::class, 'front_end' ) );
 		}

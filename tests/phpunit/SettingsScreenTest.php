@@ -95,6 +95,17 @@ class SettingsScreenTest extends WP_UnitTestCase {
 		$this->assertTrue( wp_script_is( 'perfnotice-screen', 'enqueued' ) );
 	}
 
+	public function test_diagnostics_section() {
+		$html = $this->html();
+		$this->assertStringContainsString( '<h2>Copy diagnostics</h2>', $html );
+		$this->assertStringContainsString( '<label for="perfnotice-diagnostics">', $html );
+		$this->assertMatchesRegularExpression( '/<textarea id="perfnotice-diagnostics"[^>]*\breadonly\b[^>]*>/', $html );
+		$this->assertStringContainsString( '>' . esc_textarea( \Performant\SiteNotice\Diagnostics::text() ) . '</textarea>', $html );
+		$this->assertMatchesRegularExpression( '/<button type="button" id="perfnotice-copy"[^>]*\bhidden\b/', $html );
+		$this->assertStringContainsString( 'Nothing is sent from your site.', $html );
+		$this->assertLessThan( strpos( $html, 'perfnotice-diagnostics' ), strpos( $html, 'id="perfnotice-form"' ) );
+	}
+
 	public function test_query_budget() {
 		global $wpdb;
 		$before = $wpdb->num_queries;

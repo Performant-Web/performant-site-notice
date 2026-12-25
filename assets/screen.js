@@ -9,6 +9,20 @@
 	var status = document.getElementById( 'perfnotice-status' );
 	var i18n = window.wp && window.wp.i18n ? window.wp.i18n : { __: function ( s ) { return s; } };
 
+	// Copy diagnostics: the button stays hidden without the clipboard; the read-only block still works.
+	var copy = document.getElementById( 'perfnotice-copy' );
+	var block = document.getElementById( 'perfnotice-diagnostics' );
+	if ( copy && block && navigator.clipboard ) {
+		copy.hidden = false;
+		copy.addEventListener( 'click', function () {
+			navigator.clipboard.writeText( block.value ).then( function () {
+				if ( status ) {
+					status.textContent = i18n.__( 'Copied.', 'performant-site-notice' );
+				}
+			} );
+		} );
+	}
+
 	if ( ! form || ! status || ! window.wp || ! window.wp.apiFetch ) {
 		return;
 	}

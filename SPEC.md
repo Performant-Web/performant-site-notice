@@ -106,6 +106,7 @@ All free, one banner:
 - **F5:** printed on `wp_body_open`. If a theme never fires it, the banner is printed once at `wp_footer`, fixed to the bottom edge so it covers nothing at the top and moves nothing; the screen says so.
 - **F6:** when WooCommerce is active, "Hide on cart and checkout" (default on) uses `is_cart()` and `is_checkout()`, which also work for the block cart and checkout.
 - **F7:** background and text use the theme's colours through CSS variables with fallbacks (`--wp--preset--color--contrast` and `--base`), links inherit, and focus is visible. A visitor's dark mode needs nothing extra.
+- **F9:** at the bottom of the settings screen, a read-only plain-text block (works without JavaScript; a Copy button appears when the clipboard is available) and the same facts in Site Health → Info: versions, the notice's state, message length (never its text), whether there is a link (never its address), placement, active plugins, and each detected problem (theme without `wp_body_open`; `WP_CACHE` on with a scheduled notice) with cause, fix and a Learn more link. Nothing is sent from the site.
 
 **Not doing (v1), and why:** several banners, rules per page, role or date pattern (later; more than the basic job); own colours and fonts (later; the theme's are right by default); animation and sticky-while-scrolling (pushes the page or hides content); countdowns, popups and email capture (§6.1); view or click counts (§6.3); a block or shortcode (one site-wide banner is the product).
 
