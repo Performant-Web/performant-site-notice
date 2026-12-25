@@ -66,12 +66,14 @@ final class Rest {
 	}
 
 	/**
-	 * The stored values, for display.
+	 * The stored values, for display, and the preview of them.
 	 *
 	 * @return WP_REST_Response
 	 */
 	public static function get(): WP_REST_Response {
-		return new WP_REST_Response( Settings::for_display() );
+		$values            = Settings::for_display();
+		$values['preview'] = Admin\Preview::html();
+		return new WP_REST_Response( $values );
 	}
 
 	/**

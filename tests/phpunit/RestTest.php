@@ -147,6 +147,17 @@ class RestTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'there', $message );
 	}
 
+	public function test_get_and_post_include_preview() {
+		$response = $this->call( 'GET' );
+		$this->assertSame( \Performant\SiteNotice\Admin\Preview::html(), $response->get_data()['preview'] );
+
+		$response = $this->call( 'POST', array( 'message' => 'Preview me' ) );
+		$this->assertSame( 200, $response->get_status() );
+		$preview = $response->get_data()['preview'];
+		$this->assertSame( \Performant\SiteNotice\Admin\Preview::html(), $preview );
+		$this->assertStringContainsString( 'Preview me', $preview );
+	}
+
 	public function test_only_get_and_post() {
 		foreach ( array( 'PUT', 'DELETE' ) as $method ) {
 			$response = $this->call( $method );

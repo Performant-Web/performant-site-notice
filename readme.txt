@@ -17,3 +17,4 @@ Performant Site Notice is in development and not yet released.
 
 = 0.1.0 =
 * In development.
+* Settings screen: a preview of the saved notice, rendered as visitors get it.
