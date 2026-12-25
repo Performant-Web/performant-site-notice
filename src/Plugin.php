@@ -30,7 +30,9 @@ final class Plugin {
 
 		Rest::register_hooks();
 
-		if ( ! is_admin() ) {
+		if ( is_admin() ) {
+			Admin\SettingsScreen::register_hooks();
+		} else {
 			add_action( 'template_redirect', array( self::class, 'front_end' ) );
 		}
 

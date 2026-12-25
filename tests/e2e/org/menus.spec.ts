@@ -8,7 +8,7 @@ const PLUGIN = 'performant-site-notice/performant-site-notice';
 
 type Entry = { key: string; label: string };
 
-const OURS: Entry[] = [];
+const OURS: Entry[] = [ { key: 'options-general.php → options-general.php?page=performant-site-notice', label: 'Site Notice' } ];
 
 async function menuSnapshot( page: Page ): Promise< Entry[] > {
 	await page.goto( '/wp-admin/index.php' );
