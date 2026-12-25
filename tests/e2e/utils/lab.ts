@@ -60,5 +60,5 @@ export function clearNotice(): void {
 export function labPage(): string {
 	const paragraphs = Array.from( { length: 40 }, ( _, i ) => `<p>Lab paragraph ${ i + 1 }. Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>` ).join( '' );
 	const id = run( `wp post create --post_type=page --post_status=publish --post_title='Lab page' --post_content=${ quote( paragraphs ) } --porcelain` ).trim();
-	return run( `wp post url ${ id }` ).trim();
+	return run( `wp post list --post__in=${ id } --post_type=page --field=url` ).trim().split( '\n' ).pop() as string;
 }
