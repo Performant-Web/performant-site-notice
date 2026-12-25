@@ -59,6 +59,20 @@ final class Plugin {
 		}
 
 		add_action( 'wp_head', array( self::class, 'print_css' ), 2 );
+		add_action(
+			'wp_head',
+			static function () use ( $notice ): void {
+				wp_print_inline_script_tag( EarlyScript::script( $notice ) );
+			},
+			1
+		);
+		add_action(
+			'wp_footer',
+			static function (): void {
+				wp_print_inline_script_tag( DismissScript::script() );
+			},
+			20
+		);
 		Placement::register(
 			static function ( $position ) use ( $notice ): void {
 				echo Renderer::html( $notice, $position ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderer escapes and filters everything it builds.
