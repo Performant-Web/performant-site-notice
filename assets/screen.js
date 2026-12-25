@@ -73,6 +73,14 @@
 		} );
 	}
 
+	// The server's own rendering (Admin Preview): same markup and filtering as the front end.
+	function preview( html ) {
+		var box = document.getElementById( 'perfnotice-preview' );
+		if ( box && typeof html === 'string' ) {
+			box.innerHTML = html;
+		}
+	}
+
 	function saved( values ) {
 		var text = i18n.__( 'Notice saved.', 'performant-site-notice' );
 		if ( values.state === 'scheduled' ) {
@@ -83,6 +91,7 @@
 			text += ' ' + i18n.__( 'There is no message, so nothing is shown.', 'performant-site-notice' );
 		}
 		refill( values );
+		preview( values.preview );
 		notice( 'success', text );
 	}
 

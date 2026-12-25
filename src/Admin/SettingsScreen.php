@@ -80,7 +80,8 @@ final class SettingsScreen {
 				<table class="form-table" role="presentation">
 					<?php self::fields( $values ); ?>
 				</table>
-				<div id="perfnotice-preview"></div>
+				<?php echo Preview::style_tag(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- our fixed CSS. ?>
+				<div id="perfnotice-preview"><?php echo Preview::html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderer's escaped, kses-filtered markup. ?></div>
 				<p class="submit"><button type="submit" class="button button-primary"><?php echo esc_html__( 'Save', 'performant-site-notice' ); ?></button></p>
 				<div id="perfnotice-status" role="status" aria-live="polite"></div>
 			</form>

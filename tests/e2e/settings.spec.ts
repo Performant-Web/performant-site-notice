@@ -18,6 +18,7 @@ test.describe( 'Settings screen', () => {
 		await page.locator( '#perfnotice-link_label' ).fill( 'Shop now' );
 		await page.getByRole( 'button', { name: 'Save' } ).click();
 		await expect( page.locator( '#perfnotice-status' ) ).toContainText( 'Notice saved.' );
+		await expect( page.locator( '#perfnotice-preview .perfnotice__message' ) ).toContainText( 'Sale ends Friday' );
 
 		const visitor = await browser.newContext( { baseURL: page.url().split( '/wp-admin' )[ 0 ], storageState: { cookies: [], origins: [] } } );
 		const front = await visitor.newPage();
