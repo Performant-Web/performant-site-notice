@@ -32,9 +32,9 @@ test( 'only this site, and only sessionStorage after a click', async ( { page, c
 	const version = await page.locator( '.perfnotice' ).getAttribute( 'data-version' );
 	clicked = true;
 	await page.locator( '.perfnotice__close' ).click();
-	await page.waitForTimeout( 300 );
-
+	// Wait on the click's observable result, not a fixed time: the write proves the handler ran.
 	// WordPress's own emoji script keeps a key of its own, so look at ours only.
+	await expect.poll( () => ours( 'sessionStorage' ) ).toEqual( [ 'perfnotice_dismissed_session' ] );
 	expect( await ours( 'sessionStorage' ) ).toEqual( [ 'perfnotice_dismissed_session' ] );
 	expect( await page.evaluate( () => sessionStorage.getItem( 'perfnotice_dismissed_session' ) ) ).toBe( version );
 	expect( await ours( 'localStorage' ) ).toEqual( [] );
