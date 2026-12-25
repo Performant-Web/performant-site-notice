@@ -7,6 +7,8 @@
 
 namespace Performant\SiteNotice\Tests;
 
+// phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Tests build the admin menu the way core does.
+
 use WP_REST_Request;
 use WP_UnitTestCase;
 
@@ -52,5 +54,23 @@ class CapabilityTest extends WP_UnitTestCase {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$this->assertSame( 200, $this->status( 'GET' ) );
 		$this->assertSame( 200, $this->status( 'POST' ) );
+	}
+
+	public function test_menu_only_for_administrators() {
+		global $menu, $submenu;
+		$cases = array(
+			'subscriber'    => false,
+			'editor'        => false,
+			'administrator' => true,
+		);
+		foreach ( $cases as $role => $expected ) {
+			wp_set_current_user( self::factory()->user->create( array( 'role' => $role ) ) );
+			$menu    = array();
+			$submenu = array();
+			\Performant\SiteNotice\Admin\SettingsScreen::register_hooks();
+			do_action( 'admin_menu' );
+			$slugs = wp_list_pluck( $submenu['options-general.php'] ?? array(), 2 );
+			$this->assertSame( $expected, in_array( 'performant-site-notice', $slugs, true ), $role );
+		}
 	}
 }
