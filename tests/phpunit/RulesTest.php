@@ -1,0 +1,94 @@
+<?php
+/**
+ * Tests for Rules: where on the front end the banner may show.
+ *
+ * @package Performant\SiteNotice
+ */
+
+namespace Performant\SiteNotice\Tests;
+
+use Performant\SiteNotice\Rules;
+use WP_UnitTestCase;
+
+/**
+ * Covers Rules: front-end HTML pages show, cart and checkout hide when asked, the filter decides last.
+ */
+class RulesTest extends WP_UnitTestCase {
+
+	public function tear_down() {
+		remove_all_filters( 'perfnotice_show' );
+		parent::tear_down();
+	}
+
+	public function test_front_end_pages() {
+		$post_id = self::factory()->post->create();
+		$term_id = self::factory()->category->create();
+
+		$this->go_to( home_url( '/' ) );
+		$this->assertTrue( Rules::allows( true ), 'home' );
+
+		$this->go_to( get_permalink( $post_id ) );
+		$this->assertTrue( Rules::allows( true ), 'post' );
+
+		$page_id = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		$this->go_to( get_permalink( $page_id ) );
+		$this->assertTrue( Rules::allows( true ), 'page' );
+
+		$this->go_to( get_category_link( $term_id ) );
+		$this->assertTrue( Rules::allows( true ), 'category archive' );
+
+		$this->go_to( home_url( '/?s=banner' ) );
+		$this->assertTrue( Rules::allows( true ), 'search' );
+
+		$this->go_to( home_url( '/?p=999999' ) );
+		$this->assertTrue( Rules::allows( true ), '404' );
+	}
+
+	public function test_filter_hides_on_home() {
+		$this->go_to( home_url( '/' ) );
+		add_filter( 'perfnotice_show', '__return_false' );
+		$this->assertFalse( Rules::allows( false ) );
+	}
+
+	public function test_filter_can_show_on_cart_when_not_hidden() {
+		$this->go_to( home_url( '/' ) );
+		add_filter( 'perfnotice_show', '__return_true' );
+		$this->assertTrue( Rules::allows( false ) );
+	}
+
+	public function test_cart_and_checkout() {
+		if ( ! function_exists( 'wc_get_page_id' ) ) {
+			$this->markTestSkipped( 'WooCommerce is not active; cart and checkout rules do not apply.' );
+		}
+
+		$this->go_to( get_permalink( wc_get_page_id( 'cart' ) ) );
+		$this->assertFalse( Rules::allows( true ), 'cart hidden when asked' );
+		$this->assertTrue( Rules::allows( false ), 'cart shown when not asked' );
+
+		$this->go_to( get_permalink( wc_get_page_id( 'checkout' ) ) );
+		$this->assertFalse( Rules::allows( true ), 'checkout hidden when asked' );
+		$this->assertTrue( Rules::allows( false ), 'checkout shown when not asked' );
+
+		$shortcode_page = self::factory()->post->create(
+			array(
+				'post_type'    => 'page',
+				'post_content' => '[woocommerce_cart]',
+			)
+		);
+		$this->go_to( get_permalink( $shortcode_page ) );
+		$this->assertFalse( Rules::allows( true ), 'cart shortcode page hidden when asked' );
+
+		$this->go_to( get_permalink( wc_get_page_id( 'shop' ) ) );
+		$this->assertTrue( Rules::allows( true ), 'shop page shown' );
+	}
+
+	public function test_no_queries_on_a_post() {
+		global $wpdb;
+		$post_id = self::factory()->post->create();
+		$this->go_to( get_permalink( $post_id ) );
+
+		$before = $wpdb->num_queries;
+		Rules::allows( true );
+		$this->assertSame( $before, $wpdb->num_queries );
+	}
+}
