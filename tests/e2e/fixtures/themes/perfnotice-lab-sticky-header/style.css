@@ -1,0 +1,12 @@
+/*
+Theme Name: Perfnotice Lab: sticky header
+Description: Test-only classic theme with a sticky header and the body-open hook.
+Version: 1.0
+Text Domain: perfnotice-lab-sticky-header
+*/
+.lab-header {
+	position: sticky;
+	top: 0;
+	background: #fff;
+	padding: 16px;
+}
