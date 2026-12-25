@@ -7,6 +7,7 @@
 
 namespace Performant\SiteNotice\Admin;
 
+use Performant\SiteNotice\Diagnostics;
 use Performant\SiteNotice\Placement;
 use Performant\SiteNotice\Settings;
 
@@ -85,7 +86,22 @@ final class SettingsScreen {
 				<p class="submit"><button type="submit" class="button button-primary"><?php echo esc_html__( 'Save', 'performant-site-notice' ); ?></button></p>
 				<div id="perfnotice-status" role="status" aria-live="polite"></div>
 			</form>
+			<?php self::diagnostics(); ?>
 		</div>
+		<?php
+	}
+
+	/**
+	 * The Copy diagnostics section (CORE C8): a read-only block that works without JavaScript, and a Copy
+	 * button screen.js shows when the clipboard is available. Nothing is sent from the site.
+	 */
+	private static function diagnostics(): void {
+		?>
+		<h2><?php echo esc_html__( 'Copy diagnostics', 'performant-site-notice' ); ?></h2>
+		<p><?php echo esc_html__( 'Paste this into a support request. Nothing is sent from your site.', 'performant-site-notice' ); ?></p>
+		<p><label for="perfnotice-diagnostics"><?php echo esc_html__( 'Diagnostics', 'performant-site-notice' ); ?></label></p>
+		<textarea id="perfnotice-diagnostics" class="large-text code" rows="20" readonly><?php echo esc_textarea( Diagnostics::text() ); ?></textarea>
+		<p><button type="button" id="perfnotice-copy" class="button" hidden><?php echo esc_html__( 'Copy diagnostics', 'performant-site-notice' ); ?></button></p>
 		<?php
 	}
 

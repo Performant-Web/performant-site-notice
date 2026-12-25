@@ -18,3 +18,4 @@ Performant Site Notice is in development and not yet released.
 = 0.1.0 =
 * In development.
 * Settings screen: a preview of the saved notice, rendered as visitors get it.
+* Copy diagnostics: a plain-text block on the settings screen and in Site Health → Info for support requests. Nothing personal, nothing sent.
