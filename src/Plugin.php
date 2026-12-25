@@ -28,9 +28,48 @@ final class Plugin {
 		}
 		self::$booted = true;
 
+		if ( ! is_admin() ) {
+			add_action( 'template_redirect', array( self::class, 'front_end' ) );
+		}
+
 		/**
 		 * Fires once the plugin has booted.
 		 */
 		do_action( 'perfnotice_loaded' );
+	}
+
+	/**
+	 * On a front-end request, hook the banner and its CSS, but only when there is something to show.
+	 * Stops at the first "no" so a page with no active banner gets nothing hooked (SPEC §6.9).
+	 */
+	public static function front_end(): void {
+		// A missing option read with get_option() is a query; the autoload cache is already loaded, so look there.
+		if ( ! isset( wp_load_alloptions()[ Settings::OPTION ] ) ) {
+			return;
+		}
+		$notice = Settings::notice();
+		if ( $notice->is_empty() ) {
+			return;
+		}
+		if ( Schedule::STATE_ACTIVE !== Schedule::state( $notice->start(), $notice->end(), time() ) ) {
+			return;
+		}
+		if ( ! Rules::allows( $notice->hide_on_cart_checkout() ) ) {
+			return;
+		}
+
+		add_action( 'wp_head', array( self::class, 'print_css' ), 2 );
+		Placement::register(
+			static function ( $position ) use ( $notice ): void {
+				echo Renderer::html( $notice, $position ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderer escapes and filters everything it builds.
+			}
+		);
+	}
+
+	/**
+	 * Print the banner's CSS inline: no file, no extra request (SPEC §10).
+	 */
+	public static function print_css(): void {
+		echo '<style id="perfnotice-css">' . Styles::css() . '</style>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static CSS written in Styles.
 	}
 }
