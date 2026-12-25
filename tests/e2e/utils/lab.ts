@@ -47,6 +47,15 @@ export function consentBar( action: 'on' | 'off' ): void {
 	);
 }
 
+/** The right-to-left stand-in, as an mu-plugin: WordPress's text direction becomes rtl (SPEC §12). */
+export function rtlSite( action: 'on' | 'off' ): void {
+	run(
+		action === 'on'
+			? `mkdir -p wp-content/mu-plugins && cp ${ FIXTURES }/rtl.php wp-content/mu-plugins/perfnotice-lab-rtl.php`
+			: 'rm -f wp-content/mu-plugins/perfnotice-lab-rtl.php'
+	);
+}
+
 /** Write the settings option the way Settings will: JSON, autoloaded. */
 export function setNotice( values: Record< string, unknown > ): void {
 	run( `wp option update perfnotice_settings ${ quote( JSON.stringify( values ) ) } --format=json --autoload=yes` );
