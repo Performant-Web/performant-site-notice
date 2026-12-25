@@ -1,0 +1,157 @@
+<?php
+/**
+ * Tests for Rest.
+ *
+ * @package Performant\SiteNotice
+ */
+
+namespace Performant\SiteNotice\Tests;
+
+use WP_REST_Request;
+use WP_UnitTestCase;
+
+/**
+ * Covers the settings route.
+ */
+class RestTest extends WP_UnitTestCase {
+
+	/**
+	 * Sign in as an administrator and clear the option.
+	 */
+	public function set_up() {
+		parent::set_up();
+		delete_option( 'perfnotice_settings' );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+	}
+
+	/**
+	 * Dispatch a request to the route.
+	 *
+	 * @param string               $method HTTP method.
+	 * @param array<string, mixed> $params Body.
+	 * @return \WP_REST_Response
+	 */
+	private function call( $method, array $params = array() ) {
+		$request = new WP_REST_Request( $method, '/performant-notice/v1/settings' );
+		if ( $params ) {
+			$request->set_header( 'content-type', 'application/json' );
+			$request->set_body( (string) wp_json_encode( $params ) );
+		}
+		return rest_get_server()->dispatch( $request );
+	}
+
+	public function test_get_defaults() {
+		$response = $this->call( 'GET' );
+		$data     = $response->get_data();
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( '', $data['message'] );
+		$this->assertTrue( $data['hide_on_cart_checkout'] );
+		$this->assertSame( 'empty', $data['state'] );
+	}
+
+	public function test_post_saves() {
+		update_option( 'timezone_string', 'America/New_York' );
+		$start    = gmdate( 'Y-m-d\TH:i', time() - DAY_IN_SECONDS );
+		$end      = gmdate( 'Y-m-d\TH:i', time() + DAY_IN_SECONDS );
+		$response = $this->call(
+			'POST',
+			array(
+				'message' => 'Free shipping',
+				'start'   => $start,
+				'end'     => $end,
+			)
+		);
+		$this->assertSame( 200, $response->get_status() );
+		$data = $response->get_data();
+		$this->assertSame( $start, $data['start'] );
+		$this->assertSame( $end, $data['end'] );
+		$this->assertSame( 'active', $data['state'] );
+		$this->assertSame( $data, $this->call( 'GET' )->get_data() );
+	}
+
+	/**
+	 * Refused inputs.
+	 *
+	 * @return array<string, array{0: array<string, mixed>, 1: int, 2: string, 3: string}>
+	 */
+	public function refused() {
+		return array(
+			'start after end'    => array(
+				array(
+					'message' => 'Hi',
+					'start'   => '2030-01-02T09:00',
+					'end'     => '2030-01-01T09:00',
+				),
+				400,
+				'perfnotice_start_after_end',
+				'end',
+			),
+			'long message'       => array( array( 'message' => str_repeat( 'a', 301 ) ), 400, '', 'message' ),
+			'javascript link'    => array(
+				array(
+					'message'  => 'Hi',
+					'link_url' => 'javascript:alert(1)',
+				),
+				400,
+				'',
+				'link_url',
+			),
+			'wrong type of flag' => array( array( 'hide_on_cart_checkout' => 'maybe' ), 400, 'rest_invalid_param', '' ),
+		);
+	}
+
+	/**
+	 * A refused input changes nothing and names the problem.
+	 *
+	 * @dataProvider refused
+	 *
+	 * @param array<string, mixed> $params Body.
+	 * @param int                  $status Status.
+	 * @param string               $code   Error code, when fixed.
+	 * @param string               $field  Field, when named.
+	 */
+	public function test_post_refuses( $params, $status, $code, $field ) {
+		$before   = get_option( 'perfnotice_settings' );
+		$response = $this->call( 'POST', $params );
+		$data     = $response->get_data();
+		$this->assertSame( $status, $response->get_status() );
+		if ( '' !== $code ) {
+			$this->assertSame( $code, $data['code'] );
+		}
+		if ( '' !== $field ) {
+			$this->assertSame( $field, $data['data']['field'] );
+		}
+		$this->assertSame( $before, get_option( 'perfnotice_settings' ) );
+	}
+
+	public function test_two_bad_fields_are_both_reported() {
+		$response = $this->call(
+			'POST',
+			array(
+				'message'  => str_repeat( 'a', 301 ),
+				'link_url' => 'javascript:alert(1)',
+			)
+		);
+		$data     = $response->get_data();
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertNotEmpty( $data['additional_errors'] );
+		$this->assertFalse( get_option( 'perfnotice_settings' ) );
+	}
+
+	public function test_post_strips_payloads() {
+		$response = $this->call( 'POST', array( 'message' => 'Hi <script>alert(1)</script><img src=x onerror=alert(1)>there' ) );
+		$this->assertSame( 200, $response->get_status() );
+		$message = $response->get_data()['message'];
+		$this->assertStringNotContainsString( 'script', $message );
+		$this->assertStringNotContainsString( 'onerror', $message );
+		$this->assertStringContainsString( 'there', $message );
+	}
+
+	public function test_only_get_and_post() {
+		foreach ( array( 'PUT', 'DELETE' ) as $method ) {
+			$response = $this->call( $method );
+			$this->assertSame( 404, $response->get_status(), $method );
+			$this->assertSame( 'rest_no_route', $response->get_data()['code'], $method );
+		}
+	}
+}

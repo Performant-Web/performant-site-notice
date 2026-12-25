@@ -28,6 +28,8 @@ final class Plugin {
 		}
 		self::$booted = true;
 
+		Rest::register_hooks();
+
 		if ( ! is_admin() ) {
 			add_action( 'template_redirect', array( self::class, 'front_end' ) );
 		}
