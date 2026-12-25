@@ -1,0 +1,12 @@
+{
+	"_note": "The repo's About box, kept in code (factory#317): the description is the plugin's one-liner, identical in README.md, readme.txt and the website's plugin page (website#111). Applied to the repo settings by hand until the repo-meta workflow exists.",
+	"description": "One dismissible banner across your site for holiday hours or a shipping delay. No popup, timer, email capture or outside requests.",
+	"homepage": "https://performantweb.com/plugins/site-notice",
+	"topics": [
+		"wordpress",
+		"wordpress-plugin",
+		"announcement-bar",
+		"banner",
+		"notice"
+	]
+}
