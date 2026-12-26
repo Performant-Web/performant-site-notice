@@ -8,6 +8,7 @@
 namespace Performant\SiteNotice\Admin;
 
 use Performant\SiteNotice\Diagnostics;
+use Performant\SiteNotice\PageList;
 use Performant\SiteNotice\Placement;
 use Performant\SiteNotice\Settings;
 
@@ -145,7 +146,95 @@ final class SettingsScreen {
 		if ( class_exists( 'WooCommerce' ) ) {
 			self::checkbox_row( 'hide_on_cart_checkout', __( 'Hide on cart and checkout', 'performant-site-notice' ), __( 'Hide the notice on the cart and checkout pages', 'performant-site-notice' ), ! empty( $v['hide_on_cart_checkout'] ) );
 		}
+		self::pages_row( $v );
 		self::checkbox_row( 'keep_data', __( 'Keep data', 'performant-site-notice' ), __( "Keep the notice's settings when the plugin is deleted", 'performant-site-notice' ), ! empty( $v['keep_data'] ) );
+	}
+
+	/**
+	 * The "Hide on these pages" row (F10): Front page box, the chosen list, and a search to add more.
+	 * Printed without JavaScript; screen.js makes the search and Remove work.
+	 *
+	 * @param array<string, mixed> $v Values from Settings::for_display().
+	 */
+	private static function pages_row( array $v ): void {
+		$ids     = array_map( 'intval', (array) $v['hide_pages'] );
+		$missing = array_map( 'intval', (array) ( $v['hide_pages_missing'] ?? array() ) );
+		$real    = array_values( array_diff( array_filter( $ids ), $missing ) );
+		$posts   = array();
+		if ( $real ) {
+			// One query for every title; post__in with 'any' leaves out trashed posts, as missing() does.
+			foreach ( get_posts(
+				array(
+					'post__in'               => $real,
+					'post_type'              => 'any',
+					'post_status'            => 'any',
+					'posts_per_page'         => count( $real ),
+					'orderby'                => 'none',
+					'no_found_rows'          => true,
+					'update_post_meta_cache' => false,
+					'update_post_term_cache' => false,
+				)
+			) as $post ) {
+				$posts[ $post->ID ] = $post;
+			}
+		}
+
+		echo '<tr><th scope="row" id="perfnotice-hide_pages-label">' . esc_html__( 'Hide on these pages', 'performant-site-notice' ) . '</th><td>';
+		echo '<div id="perfnotice-hide_pages" role="group" tabindex="-1" aria-labelledby="perfnotice-hide_pages-label">';
+		printf(
+			'<p><label for="perfnotice-hide_front"><input type="checkbox" id="perfnotice-hide_front" name="hide_front" value="1"%s /> %s</label></p>',
+			checked( in_array( 0, $ids, true ), true, false ),
+			esc_html__( 'Front page', 'performant-site-notice' )
+		);
+		echo '<ul id="perfnotice-pages-list">';
+		foreach ( $ids as $id ) {
+			if ( 0 === $id ) {
+				continue;
+			}
+			self::page_item( $id, $posts[ $id ] ?? null );
+		}
+		echo '</ul>';
+		printf( '<p id="perfnotice-pages-empty"%s>%s</p>', array_filter( $ids ) ? ' hidden' : '', esc_html__( 'None. The notice shows on every page.', 'performant-site-notice' ) );
+		echo '<p><label for="perfnotice-pages-search">' . esc_html__( 'Find a page or post', 'performant-site-notice' ) . '</label><br />';
+		echo '<input type="search" id="perfnotice-pages-search" class="regular-text" autocomplete="off" /></p>';
+		echo '<ul id="perfnotice-pages-results" aria-live="polite"></ul>';
+		echo '<p class="description">' . esc_html(
+			sprintf(
+				/* translators: %d: the most pages that can be chosen. */
+				__( 'Up to %d pages. The notice never shows on the pages you choose.', 'performant-site-notice' ),
+				PageList::MAX
+			)
+		) . '</p></div></td></tr>';
+	}
+
+	/**
+	 * One chosen page: its title and type, or the "missing" line.
+	 *
+	 * @param int           $id   Post ID.
+	 * @param \WP_Post|null $post The post, or null when it is gone or trashed.
+	 */
+	private static function page_item( int $id, $post ): void {
+		if ( ! $post ) {
+			printf(
+				'<li data-id="%1$d" data-missing="1"><span>%2$s</span></li>',
+				(int) $id,
+				/* translators: %d: a post ID. */
+				esc_html( sprintf( __( 'Missing (ID %d). It will be removed when you save.', 'performant-site-notice' ), $id ) )
+			);
+			return;
+		}
+		$type  = get_post_type_object( $post->post_type );
+		$label = $type ? $type->labels->singular_name : $post->post_type;
+		$title = '' !== $post->post_title ? $post->post_title : __( '(no title)', 'performant-site-notice' );
+		printf(
+			'<li data-id="%1$d" data-title="%2$s" data-type="%3$s"><span>%2$s</span> <em>(%3$s)</em> <button type="button" class="button-link perfnotice-remove" aria-label="%4$s">%5$s</button></li>',
+			(int) $id,
+			esc_attr( $title ),
+			esc_attr( $label ),
+			/* translators: %s: a page title. */
+			esc_attr( sprintf( __( 'Remove %s', 'performant-site-notice' ), $title ) ),
+			esc_html__( 'Remove', 'performant-site-notice' )
+		);
 	}
 
 	/**

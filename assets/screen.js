@@ -2,7 +2,7 @@
 ( function () {
 	'use strict';
 
-	var ORDER = [ 'message', 'link_url', 'link_label', 'start', 'end' ];
+	var ORDER = [ 'message', 'link_url', 'link_label', 'start', 'end', 'hide_pages' ];
 	var TEXT = [ 'message', 'link_url', 'link_label', 'start', 'end' ];
 	var FLAGS = [ 'hide_on_cart_checkout', 'keep_data' ];
 	var form = document.getElementById( 'perfnotice-form' );
@@ -32,7 +32,7 @@
 	}
 
 	function field( name ) {
-		return form.elements[ name ];
+		return form.elements[ name ] || document.getElementById( 'perfnotice-' + name );
 	}
 
 	function notice( kind, text ) {
@@ -42,6 +42,155 @@
 		p.textContent = text;
 		box.appendChild( p );
 		status.replaceChildren( box );
+	}
+
+	// "Hide on these pages" (F10): the chosen list, the Front page box and the search.
+	var list = document.getElementById( 'perfnotice-pages-list' );
+	var empty = document.getElementById( 'perfnotice-pages-empty' );
+	var front = document.getElementById( 'perfnotice-hide_front' );
+	var search = document.getElementById( 'perfnotice-pages-search' );
+	var results = document.getElementById( 'perfnotice-pages-results' );
+	var titles = {};
+
+	function pageIds() {
+		var ids = [];
+		if ( ! list ) {
+			return ids;
+		}
+		if ( front && front.checked ) {
+			ids.push( 0 );
+		}
+		list.querySelectorAll( 'li' ).forEach( function ( li ) {
+			ids.push( parseInt( li.getAttribute( 'data-id' ), 10 ) );
+		} );
+		return ids;
+	}
+
+	function syncEmpty() {
+		empty.hidden = list.children.length > 0;
+	}
+
+	function pageItem( id, missing ) {
+		var li = document.createElement( 'li' );
+		var span = document.createElement( 'span' );
+		li.setAttribute( 'data-id', id );
+		if ( missing || ! titles[ id ] ) {
+			span.textContent = i18n.sprintf( i18n.__( 'Missing (ID %s). It will be removed when you save.', 'performant-site-notice' ), id );
+			li.appendChild( span );
+			return li;
+		}
+		span.textContent = titles[ id ].title + ' ';
+		var em = document.createElement( 'em' );
+		em.textContent = '(' + titles[ id ].type + ')';
+		var remove = document.createElement( 'button' );
+		remove.type = 'button';
+		remove.className = 'button-link perfnotice-remove';
+		remove.textContent = i18n.__( 'Remove', 'performant-site-notice' );
+		remove.setAttribute( 'aria-label', i18n.sprintf( i18n.__( 'Remove %s', 'performant-site-notice' ), titles[ id ].title ) );
+		li.appendChild( span );
+		li.appendChild( em );
+		li.appendChild( document.createTextNode( ' ' ) );
+		li.appendChild( remove );
+		return li;
+	}
+
+	// Redraw from the saved answer, so an entry the server dropped disappears.
+	function drawPages( values ) {
+		if ( ! list || ! Array.isArray( values.hide_pages ) ) {
+			return;
+		}
+		var missing = values.hide_pages_missing || [];
+		list.replaceChildren();
+		values.hide_pages.forEach( function ( id ) {
+			if ( id > 0 ) {
+				list.appendChild( pageItem( id, missing.indexOf( id ) !== -1 ) );
+			}
+		} );
+		front.checked = values.hide_pages.indexOf( 0 ) !== -1;
+		syncEmpty();
+		results.replaceChildren();
+	}
+
+	if ( list ) {
+		list.querySelectorAll( 'li[data-title]' ).forEach( function ( li ) {
+			titles[ li.getAttribute( 'data-id' ) ] = { title: li.getAttribute( 'data-title' ), type: li.getAttribute( 'data-type' ) };
+		} );
+		list.addEventListener( 'click', function ( event ) {
+			var li = event.target.closest && event.target.closest( 'li' );
+			if ( li && event.target.closest( '.perfnotice-remove' ) ) {
+				li.remove();
+				syncEmpty();
+				search.focus();
+			}
+		} );
+
+		var timer = null;
+		var request = 0;
+		var typeLabels = {
+			page: i18n.__( 'Page', 'performant-site-notice' ),
+			post: i18n.__( 'Post', 'performant-site-notice' )
+		};
+
+		var showResults = function ( found ) {
+			var chosen = pageIds();
+			results.replaceChildren();
+			if ( ! found.length ) {
+				var none = document.createElement( 'li' );
+				none.textContent = i18n.__( 'Nothing found.', 'performant-site-notice' );
+				results.appendChild( none );
+				return;
+			}
+			found.forEach( function ( hit ) {
+				var li = document.createElement( 'li' );
+				var type = typeLabels[ hit.subtype ] || hit.subtype;
+				var title = hit.title || i18n.__( '(no title)', 'performant-site-notice' );
+				li.appendChild( document.createTextNode( title + ' (' + type + ') ' ) );
+				if ( chosen.indexOf( hit.id ) !== -1 ) {
+					li.appendChild( document.createTextNode( i18n.__( 'Added', 'performant-site-notice' ) ) );
+				} else {
+					var add = document.createElement( 'button' );
+					add.type = 'button';
+					add.className = 'button-link';
+					add.textContent = i18n.__( 'Add', 'performant-site-notice' );
+					add.setAttribute( 'aria-label', i18n.sprintf( i18n.__( 'Add %s', 'performant-site-notice' ), title ) );
+					add.addEventListener( 'click', function () {
+						titles[ hit.id ] = { title: title, type: type };
+						list.appendChild( pageItem( hit.id, false ) );
+						syncEmpty();
+						li.replaceChildren( document.createTextNode( title + ' (' + type + ') ' + i18n.__( 'Added', 'performant-site-notice' ) ) );
+					} );
+					li.appendChild( add );
+				}
+				results.appendChild( li );
+			} );
+		};
+
+		search.addEventListener( 'keydown', function ( event ) {
+			if ( event.key === 'Enter' ) {
+				event.preventDefault(); // Enter must not save the form.
+			}
+		} );
+		search.addEventListener( 'input', function () {
+			var text = search.value.trim();
+			clearTimeout( timer );
+			if ( text.length < 2 ) {
+				results.replaceChildren();
+				return;
+			}
+			timer = setTimeout( function () {
+				var mine = ++request;
+				var path = '/wp/v2/search?type=post&subtype=page,post&per_page=10&search=' + encodeURIComponent( text );
+				window.wp.apiFetch( { path: path } ).then( function ( found ) {
+					if ( mine === request ) {
+						showResults( found );
+					}
+				} ).catch( function () {
+					if ( mine === request ) {
+						results.replaceChildren();
+					}
+				} );
+			}, 300 );
+		} );
 	}
 
 	function clearErrors() {
@@ -69,6 +218,7 @@
 				data[ name ] = field( name ).checked;
 			}
 		} );
+		data.hide_pages = pageIds();
 		return data;
 	}
 
@@ -105,6 +255,7 @@
 			text += ' ' + i18n.__( 'There is no message, so nothing is shown.', 'performant-site-notice' );
 		}
 		refill( values );
+		drawPages( values );
 		preview( values.preview );
 		notice( 'success', text );
 	}

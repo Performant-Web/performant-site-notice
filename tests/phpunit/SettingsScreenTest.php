@@ -136,4 +136,57 @@ class SettingsScreenTest extends WP_UnitTestCase {
 		$this->html();
 		$this->assertLessThanOrEqual( 5, $wpdb->num_queries - $before );
 	}
+	private function store_pages( array $ids ): void {
+		$o               = get_option( 'perfnotice_settings' );
+		$o['hide_pages'] = $ids;
+		update_option( 'perfnotice_settings', $o );
+	}
+
+	public function test_pages_row_after_cart_checkout_with_front_page_ticked() {
+		if ( ! class_exists( 'WooCommerce' ) ) {
+			eval( 'class WooCommerce {}' ); // phpcs:ignore Squiz.PHP.Eval.Discouraged -- A stub class for the test.
+		}
+		$args = array(
+			'post_type'  => 'page',
+			'post_title' => 'About us',
+		);
+		$page = self::factory()->post->create( $args );
+		$this->store_pages( array( 0, $page ) );
+		$html = $this->html();
+		$this->assertGreaterThan( strpos( $html, 'perfnotice-hide_on_cart_checkout' ), strpos( $html, 'perfnotice-hide_pages' ) );
+		$this->assertLessThan( strpos( $html, 'perfnotice-keep_data' ), strpos( $html, 'perfnotice-hide_pages' ) );
+		$this->assertMatchesRegularExpression( '/id="perfnotice-hide_front" name="hide_front" value="1" checked/', $html );
+		$this->assertStringContainsString( 'About us', $html );
+		$this->assertStringContainsString( 'aria-label="Remove About us"', $html );
+		$this->assertStringContainsString( '(Page)', $html );
+	}
+
+	public function test_trashed_page_is_missing() {
+		$args = array(
+			'post_type'  => 'page',
+			'post_title' => 'Gone soon',
+		);
+		$page = self::factory()->post->create( $args );
+		$this->store_pages( array( $page ) );
+		wp_trash_post( $page );
+		$html = $this->html();
+		$this->assertStringContainsString( "Missing (ID $page). It will be removed when you save.", $html );
+		$this->assertStringNotContainsString( 'Gone soon', $html );
+	}
+
+	public function test_empty_state() {
+		$this->store_pages( array() );
+		$html = $this->html();
+		$this->assertStringContainsString( 'None. The notice shows on every page.', $html );
+		$this->assertDoesNotMatchRegularExpression( '/id="perfnotice-hide_front"[^>]* checked/', $html );
+	}
+
+	public function test_query_budget_with_20_pages() {
+		global $wpdb;
+		$ids = self::factory()->post->create_many( 20, array( 'post_type' => 'page' ) );
+		$this->store_pages( $ids );
+		$before = $wpdb->num_queries;
+		$this->html();
+		$this->assertLessThanOrEqual( 5, $wpdb->num_queries - $before );
+	}
 }
