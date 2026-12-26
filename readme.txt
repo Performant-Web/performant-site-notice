@@ -89,6 +89,9 @@ Deleting the plugin removes its settings unless "Keep the notice's settings when
 
 == Changelog ==
 
+= Unreleased =
+* Settings can store up to 20 chosen pages (or the front page) the notice is hidden on; the screen field follows.
+
 = 0.1.0 =
 * One site notice with an optional link, start and end dates, and a close button.
 * No layout shift, safe behind page caches, theme colours in light and dark.

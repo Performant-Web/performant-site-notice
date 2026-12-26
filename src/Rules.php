@@ -18,15 +18,17 @@ final class Rules {
 	 * The hard rules run first and the perfnotice_show filter cannot override them: a developer can hide the
 	 * banner anywhere, but cannot make it appear on an admin, AJAX, REST, cron, login or feed request (SPEC §6.6).
 	 *
-	 * @param bool $hide_on_cart_checkout The "Hide on cart and checkout" option.
+	 * @param bool  $hide_on_cart_checkout The "Hide on cart and checkout" option.
+	 * @param int[] $hide_pages            Chosen page IDs (0 is the front page).
 	 * @return bool
 	 */
-	public static function allows( bool $hide_on_cart_checkout ): bool {
+	public static function allows( bool $hide_on_cart_checkout, array $hide_pages = array() ): bool {
 		if ( self::is_never_request() ) {
 			return false;
 		}
 
-		$result = ! ( $hide_on_cart_checkout && self::is_cart_or_checkout() );
+		$chosen = PageList::matches( $hide_pages );
+		$result = ! ( ( $hide_on_cart_checkout && self::is_cart_or_checkout() ) || $chosen );
 
 		/**
 		 * Filters whether the banner shows on the current front-end page.
@@ -35,8 +37,9 @@ final class Rules {
 		 * but cannot show it on an admin, AJAX, REST, cron, login or feed request.
 		 *
 		 * @param bool $result Whether the banner would show.
+		 * @param bool $chosen Whether this page is one of the chosen pages.
 		 */
-		return (bool) apply_filters( 'perfnotice_show', $result );
+		return (bool) apply_filters( 'perfnotice_show', $result, $chosen );
 	}
 
 	/**

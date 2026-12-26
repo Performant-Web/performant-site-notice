@@ -99,7 +99,7 @@ final class Rest {
 	/**
 	 * The accepted fields; each is optional, and a missing one keeps its stored value.
 	 *
-	 * @return array<string, array<string, string>>
+	 * @return array<string, array<string, mixed>>
 	 */
 	private static function args(): array {
 		return array(
@@ -110,6 +110,10 @@ final class Rest {
 			'end'                   => array( 'type' => 'string' ),
 			'hide_on_cart_checkout' => array( 'type' => 'boolean' ),
 			'keep_data'             => array( 'type' => 'boolean' ),
+			'hide_pages'            => array(
+				'type'  => 'array',
+				'items' => array( 'type' => 'integer' ),
+			),
 		);
 	}
 }

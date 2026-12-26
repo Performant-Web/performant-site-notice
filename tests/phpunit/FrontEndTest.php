@@ -179,4 +179,30 @@ class FrontEndTest extends WP_UnitTestCase {
 		set_current_screen( 'front' );
 		add_action( 'template_redirect', array( Plugin::class, 'front_end' ) );
 	}
+
+	public function test_chosen_page_prints_nothing_and_costs_no_queries() {
+		global $wpdb;
+		$page = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		update_option( Settings::OPTION, array_merge( Settings::get(), array( 'message' => 'Hello' ) ), true );
+
+		$run   = function ( array $chosen ) use ( $wpdb, $page ): array {
+			update_option( Settings::OPTION, array_merge( Settings::get(), array( 'hide_pages' => $chosen ) ), true );
+			$this->go_to( get_permalink( $page ) );
+			$before = $wpdb->num_queries;
+			ob_start();
+			do_action( 'template_redirect' );
+			foreach ( self::HOOKS as $hook ) {
+				do_action( $hook );
+			}
+			return array( (string) ob_get_clean(), $wpdb->num_queries - $before );
+		};
+		$first = $run( array() );
+		foreach ( self::HOOKS as $hook ) {
+			remove_all_actions( $hook );
+		}
+		$second = $run( array( $page ) );
+		$this->assertStringContainsString( 'perfnotice', $first[0] );
+		$this->assertSame( '', $second[0] );
+		$this->assertLessThanOrEqual( $first[1], $second[1] );
+	}
 }

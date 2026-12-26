@@ -23,7 +23,7 @@ class SettingsScreenTest extends WP_UnitTestCase {
 		update_option(
 			'perfnotice_settings',
 			array(
-				'schema'                => 1,
+				'schema'                => 2,
 				'message'               => 'Back soon',
 				'link_url'              => 'https://example.com/x',
 				'link_label'            => 'More',
