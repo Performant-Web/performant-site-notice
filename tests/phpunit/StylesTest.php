@@ -27,4 +27,31 @@ class StylesTest extends WP_UnitTestCase {
 			$this->assertStringNotContainsString( $bad, $css );
 		}
 	}
+
+	public function test_own_colours_and_font() {
+		$this->assertSame( Styles::css(), Styles::css( array( 'font' => 'theme' ) ) );
+		$css = Styles::css(
+			array(
+				'bg'   => '#112233',
+				'fg'   => '#ffeedd',
+				'font' => 'monospace',
+			)
+		);
+		$this->assertStringContainsString( '--wp--preset--color--contrast:#112233;--wp--preset--color--base:#ffeedd', $css );
+		$this->assertStringContainsString( 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace', $css );
+		$this->assertLessThan( 1024, strlen( $css ) );
+		$this->assertStringNotContainsString( 'url(', $css );
+		$this->assertStringNotContainsString( '@font-face', $css );
+	}
+
+	public function test_raw_values_never_printed() {
+		$css = Styles::css(
+			array(
+				'bg'   => 'red;}body{x:y',
+				'fg'   => '#fff',
+				'font' => 'x;}',
+			)
+		);
+		$this->assertSame( Styles::css(), $css );
+	}
 }

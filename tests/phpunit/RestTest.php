@@ -184,4 +184,21 @@ class RestTest extends WP_UnitTestCase {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		$this->assertSame( 403, $this->call( 'POST', array( 'hide_pages' => array( 1 ) ) )->get_status() );
 	}
+
+	public function test_contrast_fields() {
+		$data = $this->call( 'GET' )->get_data();
+		$this->assertNull( $data['contrast'] );
+		$this->assertFalse( $data['low_contrast'] );
+		$response = $this->call(
+			'POST',
+			array(
+				'bg' => '#777777',
+				'fg' => '#ffffff',
+			)
+		);
+		$this->assertSame( 200, $response->get_status() );
+		$data = $this->call( 'GET' )->get_data();
+		$this->assertSame( 4.48, $data['contrast'] );
+		$this->assertTrue( $data['low_contrast'] );
+	}
 }
