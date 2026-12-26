@@ -51,7 +51,7 @@ Installs, dates and ratings from the WordPress.org API, 2026-12-25 (installs are
 
 **Our angle in one sentence:** one banner that costs almost nothing, never moves the page and works behind a cache.
 
-**Parity with the closest competitor's free version.** The free features of WPFront Notification Bar and Simple Banner were **not read** (no network in this run). The rows below are what a bar needs; the first column is filled in before this table is used as scope (§15.1).
+**Parity with the closest competitor's free version.** The free features of WPFront Notification Bar and Simple Banner were **not read** (no network in this run). The rows below are what a bar needs. Their free versions are read before the WordPress.org submission, and any free feature missing from this table then becomes a row marked **decide** (§15.1). The v0.1 rows are already in §7 and do not wait for that reading.
 
 | Their free version | Ours (v0.1 / later / not doing) | Where |
 | --- | --- | --- |
@@ -207,7 +207,7 @@ Edge cases: a message of 300 characters and one of 301; a right-to-left site; a 
 Activation changes nothing for visitors. Deactivation removes the banner at once; settings kept. Uninstall removes the option unless "keep data" is ticked. Upgrade: the option has a version; a changed storage choice changes the dismissal key's name, so visitors see the banner once more, which the changelog says.
 
 ## 15. Open questions
-1. **Parity:** read the free versions of WPFront and Simple Banner and fill §4's first column. (Before the first build issue.)
+1. **Parity (resolved, lead, 2026-12-25):** the free versions of WPFront and Simple Banner are read before the WordPress.org submission, not before the build issues. Any free feature not in §4 becomes a row marked **decide**, each with a recommendation, and gets its own `needs-human` issue. §4's first column is filled then, with the date read and source URL in §16. The table stands for v0.1 until then.
 2. **Dismissal storage:** whether `localStorage` dismissal needs a notice in the EU is not answered; a legal check decides. (Before release; v0.1 ships session-only until answered.)
 3. **Cache clear on save:** the documented clear-cache function of each cache in §11 and its first version. (The developer, in that issue; a cache without one is dropped.)
 4. **Fallback at the bottom:** whether a bottom bar on themes without `wp_body_open` collides with common consent bars. (The developer, on the test page.)
