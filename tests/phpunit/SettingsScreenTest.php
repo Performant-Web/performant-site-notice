@@ -89,10 +89,49 @@ class SettingsScreenTest extends WP_UnitTestCase {
 		foreach ( array( 'index.php', 'options-general.php' ) as $hook ) {
 			wp_dequeue_script( 'perfnotice-screen' );
 			do_action( 'admin_enqueue_scripts', $hook );
+			wp_dequeue_script( 'wp-color-picker' );
+			do_action( 'admin_enqueue_scripts', $hook );
 			$this->assertFalse( wp_script_is( 'perfnotice-screen', 'enqueued' ), $hook );
+			$this->assertFalse( wp_script_is( 'wp-color-picker', 'enqueued' ), $hook );
 		}
 		do_action( 'admin_enqueue_scripts', $suffix );
 		$this->assertTrue( wp_script_is( 'perfnotice-screen', 'enqueued' ) );
+		$this->assertTrue( wp_script_is( 'wp-color-picker', 'enqueued' ) );
+		$this->assertTrue( wp_style_is( 'wp-color-picker', 'enqueued' ) );
+	}
+
+	public function test_colour_and_font_rows() {
+		$html = $this->html();
+		foreach ( array( 'Background colour', 'Text colour', 'Font', "Back to the theme's colours" ) as $text ) {
+			$this->assertStringContainsString( esc_html( $text ), $html );
+		}
+		$this->assertStringContainsString( 'id="perfnotice-bg" name="bg"', $html );
+		$this->assertStringContainsString( 'id="perfnotice-fg" name="fg"', $html );
+		$this->assertStringContainsString( 'id="perfnotice-contrast" role="status"', $html );
+		$this->assertStringContainsString( esc_html( "Set both colours, or leave both empty to use your theme's colours." ), $html );
+		$fonts = array(
+			'theme'      => "Theme's font",
+			'serif'      => 'Serif (system)',
+			'sans-serif' => 'Sans-serif (system)',
+			'monospace'  => 'Monospace (system)',
+		);
+		foreach ( $fonts as $value => $label ) {
+			$this->assertStringContainsString( '<option value="' . $value . '"', $html );
+			$this->assertStringContainsString( '>' . esc_html( $label ) . '</option>', $html );
+		}
+		$this->assertLessThan( strpos( $html, 'id="perfnotice-font"' ), strpos( $html, 'id="perfnotice-fg"' ) );
+	}
+
+	public function test_saved_colours_are_filled_in() {
+		$settings         = get_option( 'perfnotice_settings' );
+		$settings['bg']   = '#112233';
+		$settings['fg']   = '#ffeedd';
+		$settings['font'] = 'monospace';
+		update_option( 'perfnotice_settings', $settings );
+		$html = $this->html();
+		$this->assertStringContainsString( 'value="#112233"', $html );
+		$this->assertStringContainsString( 'value="#ffeedd"', $html );
+		$this->assertMatchesRegularExpression( '/<option value="monospace" selected=.selected.>/', $html );
 	}
 
 	public function test_diagnostics_section() {

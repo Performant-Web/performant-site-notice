@@ -26,7 +26,7 @@ final class PageList {
 	 * @return int[]|WP_Error Ascending unique IDs.
 	 */
 	public static function sanitize( $ids ) {
-		if ( ! is_array( $ids ) || array_keys( $ids ) !== range( 0, count( $ids ) - 1 ) ) {
+		if ( ! is_array( $ids ) || array_keys( $ids ) !== array_keys( array_values( $ids ) ) ) {
 			return self::error( 'perfnotice_bad_pages', 'Choose pages from the list.' );
 		}
 		$clean = array();

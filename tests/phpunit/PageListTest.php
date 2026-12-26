@@ -30,6 +30,10 @@ class PageListTest extends WP_UnitTestCase {
 		$this->assertSame( array( 0, $a, $b ), PageList::sanitize( array( $b, $a, (string) $b, 0 ) ) );
 	}
 
+	public function test_sanitize_accepts_an_empty_list() {
+		$this->assertSame( array(), PageList::sanitize( array() ) );
+	}
+
 	public function test_sanitize_bad_input() {
 		foreach ( array( array( 'x' ), array( -1 ), 'x', array( 'a' => 1 ), array( 1.5 ), array( array( 1 ) ) ) as $bad ) {
 			$result = PageList::sanitize( $bad );

@@ -7,6 +7,7 @@
 
 namespace Performant\SiteNotice\Admin;
 
+use Performant\SiteNotice\Colours;
 use Performant\SiteNotice\Diagnostics;
 use Performant\SiteNotice\PageList;
 use Performant\SiteNotice\Placement;
@@ -56,10 +57,11 @@ final class SettingsScreen {
 		if ( ! self::$hook_suffix || self::$hook_suffix !== $hook_suffix ) {
 			return;
 		}
+		wp_enqueue_style( 'wp-color-picker' );
 		wp_enqueue_script(
 			'perfnotice-screen',
 			plugins_url( 'assets/screen.js', PERFNOTICE_FILE ),
-			array( 'wp-api-fetch', 'wp-i18n' ),
+			array( 'wp-api-fetch', 'wp-i18n', 'wp-color-picker' ),
 			PERFNOTICE_VERSION,
 			true
 		);
@@ -147,7 +149,47 @@ final class SettingsScreen {
 			self::checkbox_row( 'hide_on_cart_checkout', __( 'Hide on cart and checkout', 'performant-site-notice' ), __( 'Hide the notice on the cart and checkout pages', 'performant-site-notice' ), ! empty( $v['hide_on_cart_checkout'] ) );
 		}
 		self::pages_row( $v );
+		self::look_rows( $v );
 		self::checkbox_row( 'keep_data', __( 'Keep data', 'performant-site-notice' ), __( "Keep the notice's settings when the plugin is deleted", 'performant-site-notice' ), ! empty( $v['keep_data'] ) );
+	}
+
+	/**
+	 * The F11 rows: two colours, the contrast line, the font and the button that clears both colours.
+	 * The inputs are plain text, so a hex can be typed; screen.js turns them into core colour pickers.
+	 *
+	 * @param array<string, mixed> $v Values from Settings::for_display().
+	 */
+	private static function look_rows( array $v ): void {
+		foreach ( array(
+			'bg' => __( 'Background colour', 'performant-site-notice' ),
+			'fg' => __( 'Text colour', 'performant-site-notice' ),
+		) as $field => $label ) {
+			self::row_start( $field, $label );
+			printf(
+				'<input type="text" id="perfnotice-%1$s" name="%1$s" class="perfnotice-colour" maxlength="7" value="%2$s" />',
+				esc_attr( $field ),
+				esc_attr( (string) ( $v[ $field ] ?? '' ) )
+			);
+			if ( 'fg' === $field ) {
+				echo '<p class="description">' . esc_html__( "Set both colours, or leave both empty to use your theme's colours.", 'performant-site-notice' ) . '</p>';
+				echo '<p id="perfnotice-contrast" role="status"></p>';
+				echo '<p><button type="button" id="perfnotice-colours-reset" class="button">' . esc_html__( "Back to the theme's colours", 'performant-site-notice' ) . '</button></p>';
+			}
+			echo '</td></tr>';
+		}
+
+		$fonts = array(
+			'theme'      => __( "Theme's font", 'performant-site-notice' ),
+			'serif'      => __( 'Serif (system)', 'performant-site-notice' ),
+			'sans-serif' => __( 'Sans-serif (system)', 'performant-site-notice' ),
+			'monospace'  => __( 'Monospace (system)', 'performant-site-notice' ),
+		);
+		self::row_start( 'font', __( 'Font', 'performant-site-notice' ) );
+		echo '<select id="perfnotice-font" name="font">';
+		foreach ( Colours::FONTS as $font ) {
+			printf( '<option value="%1$s"%2$s>%3$s</option>', esc_attr( $font ), selected( (string) ( $v['font'] ?? 'theme' ), $font, false ), esc_html( $fonts[ $font ] ) );
+		}
+		echo '</select></td></tr>';
 	}
 
 	/**

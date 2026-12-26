@@ -91,6 +91,8 @@ Deleting the plugin removes its settings unless "Keep the notice's settings when
 
 = Unreleased =
 * Settings can store up to 20 chosen pages (or the front page) the notice is hidden on; the screen field follows.
+* Own background and text colours (with a contrast check) and a system font can be set on the settings screen.
+* Fixed: saving with no chosen pages was refused.
 
 = 0.1.0 =
 * One site notice with an optional link, start and end dates, and a close button.
