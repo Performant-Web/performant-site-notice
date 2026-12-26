@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '@wordpress/e2e-test-utils-playwright';
-import { clearNotice, setNotice } from '../utils/lab';
+import { clearNotice, deletePages, labNamedPage, rtlSite, setNotice } from '../utils/lab';
 import { NOTICE } from '../utils/banner';
 import { OUR_SCREEN } from '../utils/main-flow';
 
@@ -48,11 +48,12 @@ async function expectAccessible( page: Page, name: string, include: string[] = W
 /**
  * Number the screen's visible controls in DOM order (data-perfnotice-kbd) and return their names.
  * Every input, textarea, select, button and link of ours, so a new control is in the pass at once.
+ * The preview is a picture of the banner, not a control: its close button is left out.
  */
 async function numberControls( page: Page ): Promise< string[] > {
 	return page.evaluate( () => {
 		const controls = Array.from( document.querySelectorAll< HTMLElement >( '#wpbody-content .wrap :is(input, textarea, select, button, a[href])' ) )
-			.filter( ( el ) => ! ( el as HTMLInputElement ).disabled && el.getClientRects().length > 0 && getComputedStyle( el ).visibility !== 'hidden' );
+			.filter( ( el ) => ! ( el as HTMLInputElement ).disabled && ! el.closest( '#perfnotice-preview' ) && el.getClientRects().length > 0 && getComputedStyle( el ).visibility !== 'hidden' );
 		return controls.map( ( el, i ) => {
 			el.setAttribute( 'data-perfnotice-kbd', String( i ) );
 			return el.id || el.textContent?.trim() || el.tagName;
@@ -74,14 +75,67 @@ async function focused( page: Page ): Promise< { index: number; visible: boolean
 	} );
 }
 
+const V02 = { ...NOTICE, schema: 2, link_url: '', link_label: '' };
+const MISSING_ID = 999999999;
+let chosenId = 0;
+
+/** The v0.2 parts: one chosen page, one missing entry, own colours, the contrast line and a visitor check. */
+async function showV02States( page: Page ): Promise< void > {
+	setNotice( { ...V02, hide_pages: [ chosenId, MISSING_ID ], bg: '#112233', fg: '#ffeedd' } );
+	await page.goto( SCREEN );
+	await expect( page.locator( '#perfnotice-pages-list' ) ).toContainText( 'Frontend a11y chosen' );
+	await expect( page.locator( '#perfnotice-pages-list' ) ).toContainText( 'Missing' );
+	// A low-contrast pair typed in: the warning is text, not a colour alone.
+	for ( const [ id, value ] of [ [ 'bg', '#ffffff' ], [ 'fg', '#777777' ] ] ) {
+		const input = page.locator( `#perfnotice-${ id }` );
+		if ( ! ( await input.isVisible() ) ) {
+			await input.locator( 'xpath=ancestor::td' ).locator( '.wp-color-result' ).click();
+		}
+		await input.fill( value );
+		await input.dispatchEvent( 'input' );
+	}
+	await expect( page.locator( '#perfnotice-contrast' ) ).toContainText( 'Low contrast' );
+	// Clicked in the page: the RTL fixture flips only the direction, so core's admin menu may sit over the button.
+	await page.locator( '#perfnotice-check' ).evaluate( ( el ) => ( el as HTMLButtonElement ).click() );
+	await expect( page.locator( '#perfnotice-check-result' ) ).not.toBeEmpty();
+}
+
 test.describe( 'Org pain suite: accessibility', () => {
+	test.beforeAll( () => {
+		chosenId = labNamedPage( 'Frontend a11y chosen' ).id;
+	} );
+
+	test.afterAll( () => {
+		deletePages( [ chosenId ] );
+	} );
+
 	test.beforeEach( () => {
 		clearNotice();
 	} );
 
 	test.afterEach( () => {
 		clearNotice();
+		rtlSite( 'off' );
 	} );
+
+	for ( const scheme of [ 'light', 'dark' ] as const ) {
+		test( `the v0.2 rows and states: a chosen page, a missing entry, low contrast, a visitor check (${ scheme })`, async ( { page } ) => {
+			await page.emulateMedia( { colorScheme: scheme } );
+			await showV02States( page );
+			await expectAccessible( page, `v02-${ scheme }` );
+		} );
+	}
+
+	for ( const width of [ 1280, 390 ] ) {
+		test( `right-to-left: the screen with the v0.2 rows has no horizontal scroll at ${ width }px`, async ( { page } ) => {
+			rtlSite( 'on' );
+			await page.setViewportSize( { width, height: 900 } );
+			await showV02States( page );
+			await expect( page.locator( 'html' ) ).toHaveAttribute( 'dir', 'rtl' );
+			const overflow = await page.evaluate( () => document.documentElement.scrollWidth - document.documentElement.clientWidth );
+			expect( overflow, 'horizontal overflow in pixels' ).toBeLessThanOrEqual( 0 );
+		} );
+	}
 
 	test( 'the empty screen', async ( { page } ) => {
 		await page.goto( SCREEN );
@@ -110,6 +164,7 @@ test.describe( 'Org pain suite: accessibility', () => {
 	} );
 
 	test( 'keyboard only: Tab from the first field reaches every control in order, each with a visible focus', async ( { page } ) => {
+		setNotice( { ...V02, hide_pages: [ chosenId, 0 ], bg: '#112233', fg: '#ffeedd' } );
 		await page.goto( SCREEN );
 		await expect( page.getByRole( 'heading', HEADING ) ).toBeVisible();
 		const names = await numberControls( page );
@@ -117,6 +172,11 @@ test.describe( 'Org pain suite: accessibility', () => {
 		for ( const name of [ 'perfnotice-link_url', 'perfnotice-link_label', 'perfnotice-start', 'perfnotice-end', 'perfnotice-keep_data', 'Save', 'perfnotice-diagnostics' ] ) {
 			expect( names, `${ name } is a control of the screen` ).toContain( name );
 		}
+		// The v0.2 controls (the colour inputs are reached through their swatch buttons until opened).
+		for ( const name of [ 'perfnotice-hide_front', 'Remove', 'perfnotice-pages-search', 'perfnotice-colours-reset', 'perfnotice-font', 'perfnotice-clear_caches', 'perfnotice-check-path', 'perfnotice-check' ] ) {
+			expect( names, `${ name } is a control of the screen` ).toContain( name );
+		}
+		expect( await page.locator( '#wpbody-content .wrap .wp-color-result[data-perfnotice-kbd]' ).count(), 'both colour pickers are in the pass' ).toBe( 2 );
 		if ( await page.locator( '#perfnotice-copy' ).isVisible() ) {
 			expect( names ).toContain( 'perfnotice-copy' );
 		}
