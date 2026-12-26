@@ -65,6 +65,7 @@ final class Settings {
 			'end'                   => null,
 			'hide_on_cart_checkout' => self::flag( $input, $current, 'hide_on_cart_checkout' ),
 			'keep_data'             => self::flag( $input, $current, 'keep_data' ),
+			'clear_caches'          => self::flag( $input, $current, 'clear_caches' ),
 			'hide_pages'            => $current['hide_pages'],
 		);
 
@@ -137,6 +138,7 @@ final class Settings {
 			'end'                   => null,
 			'hide_on_cart_checkout' => true,
 			'keep_data'             => false,
+			'clear_caches'          => true,
 			'hide_pages'            => array(),
 			'bg'                    => '',
 			'fg'                    => '',
@@ -162,6 +164,7 @@ final class Settings {
 				return is_array( $value ) && array_filter( $value, 'is_int' ) === $value;
 			case 'hide_on_cart_checkout':
 			case 'keep_data':
+			case 'clear_caches':
 				return is_bool( $value );
 			default:
 				return is_string( $value );
