@@ -92,6 +92,7 @@ Deleting the plugin removes its settings unless "Keep the notice's settings when
 = Unreleased =
 * Settings can store up to 20 chosen pages (or the front page) the notice is hidden on; the screen field follows.
 * Own background and text colours (with a contrast check) and a system font can be set on the settings screen.
+* The settings screen has a "Clear page caches when I save" box (on by default), and the save says which known page caches it cleared.
 * Fixed: saving with no chosen pages was refused.
 
 = 0.1.0 =
