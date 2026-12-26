@@ -110,6 +110,9 @@ final class Rest {
 			'end'                   => array( 'type' => 'string' ),
 			'hide_on_cart_checkout' => array( 'type' => 'boolean' ),
 			'keep_data'             => array( 'type' => 'boolean' ),
+			'bg'                    => array( 'type' => 'string' ),
+			'fg'                    => array( 'type' => 'string' ),
+			'font'                  => array( 'type' => 'string' ),
 			'hide_pages'            => array(
 				'type'  => 'array',
 				'items' => array( 'type' => 'integer' ),

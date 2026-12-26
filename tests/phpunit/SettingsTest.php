@@ -255,4 +255,52 @@ class SettingsTest extends WP_UnitTestCase {
 		$full  = array_merge( $saved, array( 'hide_pages' => $ids ) );
 		$this->assertLessThan( 2048, strlen( maybe_serialize( $full ) ) );
 	}
+
+	public function test_own_colours() {
+		$saved = Settings::save(
+			array(
+				'bg'   => '#ABC',
+				'fg'   => '#FFFFFF',
+				'font' => 'serif',
+			)
+		);
+		$this->assertSame( '#aabbcc', $saved['bg'] );
+		$this->assertSame( '#ffffff', Settings::get()['fg'] );
+		$cleared = Settings::save(
+			array(
+				'bg' => '',
+				'fg' => '',
+			)
+		);
+		$this->assertSame( '', $cleared['bg'] );
+		$this->assertSame( 'serif', $cleared['font'] );
+	}
+
+	public function test_bad_colour_writes_nothing() {
+		Settings::save( array( 'message' => 'Keep' ) );
+		$result = Settings::save(
+			array(
+				'message' => 'Changed',
+				'bg'      => 'red',
+				'fg'      => '#fff',
+			)
+		);
+		$this->assertWPError( $result );
+		$this->assertSame( 'perfnotice_bad_colour', $result->get_error_code() );
+		$this->assertSame( 'bg', $result->get_error_data()['field'] );
+		$this->assertSame( 'Keep', Settings::get()['message'] );
+		$this->assertSame( '', Settings::get()['bg'] );
+	}
+
+	public function test_one_colour_alone_and_one_to_one() {
+		$this->assertSame( 'perfnotice_colour_pair', Settings::save( array( 'bg' => '#fff' ) )->get_error_code() );
+		$saved = Settings::save(
+			array(
+				'bg' => '#123456',
+				'fg' => '#123456',
+			)
+		);
+		$this->assertSame( '#123456', $saved['bg'] );
+		$this->assertTrue( Settings::for_display()['low_contrast'] );
+	}
 }

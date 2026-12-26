@@ -89,6 +89,6 @@ final class Plugin {
 	 * Print the banner's CSS inline: no file, no extra request (SPEC §10).
 	 */
 	public static function print_css(): void {
-		echo '<style id="perfnotice-css">' . Styles::css() . '</style>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static CSS written in Styles.
+		echo '<style id="perfnotice-css">' . Styles::css( Settings::get() ) . '</style>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built in Styles from validated values only.
 	}
 }

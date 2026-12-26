@@ -163,4 +163,14 @@ class PreviewTest extends WP_UnitTestCase {
 		$this->assertSame( 1, substr_count( $css, 'id="perfnotice-css"' ) );
 		$this->assertStringNotContainsString( '<script', $css );
 	}
+
+	public function test_style_tag_holds_own_colours() {
+		Settings::save(
+			array(
+				'bg' => '#112233',
+				'fg' => '#ffeedd',
+			)
+		);
+		$this->assertStringContainsString( '#112233', Preview::style_tag() );
+	}
 }

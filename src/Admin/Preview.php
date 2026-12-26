@@ -45,7 +45,7 @@ final class Preview {
 	 * @return string
 	 */
 	public static function style_tag(): string {
-		return '<style id="perfnotice-css">' . Styles::css() . '</style>';
+		return '<style id="perfnotice-css">' . Styles::css( Settings::get() ) . '</style>';
 	}
 
 	/**

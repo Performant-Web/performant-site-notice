@@ -68,6 +68,10 @@ final class Settings {
 			'hide_pages'            => $current['hide_pages'],
 		);
 
+		$look = Colours::sanitize( $input, $current );
+		self::collect( $errors, $look );
+		$values = array_merge( $values, is_array( $look ) ? $look : array_intersect_key( $current, array_flip( array( 'bg', 'fg', 'font' ) ) ) );
+
 		if ( array_key_exists( 'hide_pages', $input ) ) {
 			$pages = PageList::sanitize( $input['hide_pages'] );
 			self::collect( $errors, $pages );
@@ -110,6 +114,11 @@ final class Settings {
 		$values['state']   = $state;
 
 		$values['hide_pages_missing'] = PageList::missing( $values['hide_pages'] );
+
+		$paired                 = '' !== $values['bg'] && '' !== $values['fg'];
+		$ratio                  = $paired ? Colours::ratio( $values['bg'], $values['fg'] ) : null;
+		$values['contrast']     = null === $ratio ? null : round( $ratio, 2 );
+		$values['low_contrast'] = null !== $ratio && $ratio < 4.5;
 		return $values;
 	}
 
@@ -129,6 +138,9 @@ final class Settings {
 			'hide_on_cart_checkout' => true,
 			'keep_data'             => false,
 			'hide_pages'            => array(),
+			'bg'                    => '',
+			'fg'                    => '',
+			'font'                  => 'theme',
 		);
 	}
 
