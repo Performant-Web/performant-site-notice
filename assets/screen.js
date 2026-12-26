@@ -2,8 +2,8 @@
 ( function () {
 	'use strict';
 
-	var ORDER = [ 'message', 'link_url', 'link_label', 'start', 'end', 'hide_pages' ];
-	var TEXT = [ 'message', 'link_url', 'link_label', 'start', 'end' ];
+	var ORDER = [ 'message', 'link_url', 'link_label', 'start', 'end', 'hide_pages', 'bg', 'fg', 'font' ];
+	var TEXT = [ 'message', 'link_url', 'link_label', 'start', 'end', 'bg', 'fg', 'font' ];
 	var FLAGS = [ 'hide_on_cart_checkout', 'keep_data' ];
 	var form = document.getElementById( 'perfnotice-form' );
 	var status = document.getElementById( 'perfnotice-status' );
@@ -193,6 +193,83 @@
 		} );
 	}
 
+	// Own colours (F11): core colour pickers on the two text inputs, and the live contrast line.
+	var contrast = document.getElementById( 'perfnotice-contrast' );
+	var resetColours = document.getElementById( 'perfnotice-colours-reset' );
+	var jq = window.jQuery;
+
+	function hexRgb( value ) {
+		var m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec( String( value ).trim() );
+		var d;
+		if ( ! m ) {
+			return null;
+		}
+		d = m[ 1 ].length === 3 ? m[ 1 ].replace( /./g, '$&$&' ) : m[ 1 ];
+		return [ 0, 2, 4 ].map( function ( at ) {
+			return parseInt( d.substr( at, 2 ), 16 ) / 255;
+		} );
+	}
+
+	// The WCAG 2 formula, the same as Colours::ratio() on the server.
+	function luminance( rgb ) {
+		var w = [ 0.2126, 0.7152, 0.0722 ];
+		return rgb.reduce( function ( sum, c, i ) {
+			return sum + w[ i ] * ( c <= 0.03928 ? c / 12.92 : Math.pow( ( c + 0.055 ) / 1.055, 2.4 ) );
+		}, 0 );
+	}
+
+	function updateContrast() {
+		var a = hexRgb( field( 'bg' ).value );
+		var b = hexRgb( field( 'fg' ).value );
+		var la, lb, ratio, text;
+		if ( ! contrast ) {
+			return;
+		}
+		if ( ! a || ! b ) {
+			contrast.textContent = '';
+			return;
+		}
+		la = luminance( a );
+		lb = luminance( b );
+		ratio = ( Math.max( la, lb ) + 0.05 ) / ( Math.min( la, lb ) + 0.05 );
+		text = i18n.sprintf( i18n.__( 'Contrast %s:1.', 'performant-site-notice' ), ratio.toFixed( 1 ) );
+		if ( ratio < 4.5 ) {
+			text += ' ' + i18n.__( 'Low contrast: some visitors may not be able to read the notice. Aim for 4.5:1 or more.', 'performant-site-notice' );
+		}
+		contrast.textContent = text;
+	}
+
+	function setColour( name, value ) {
+		var input = field( name );
+		input.value = value;
+		if ( jq && jq.fn.wpColorPicker && value ) {
+			jq( input ).wpColorPicker( 'color', value );
+		} else if ( jq && jq.fn.wpColorPicker ) {
+			jq( input ).closest( '.wp-picker-container' ).find( '.wp-picker-clear' ).trigger( 'click' );
+			input.value = '';
+		}
+	}
+
+	[ 'bg', 'fg' ].forEach( function ( name ) {
+		var input = field( name );
+		if ( jq && jq.fn.wpColorPicker ) {
+			jq( input ).wpColorPicker( {
+				change: function () { setTimeout( updateContrast, 0 ); },
+				clear: function () { setTimeout( updateContrast, 0 ); }
+			} );
+		}
+		input.addEventListener( 'input', updateContrast );
+		input.addEventListener( 'change', updateContrast );
+	} );
+	if ( resetColours ) {
+		resetColours.addEventListener( 'click', function () {
+			setColour( 'bg', '' );
+			setColour( 'fg', '' );
+			updateContrast();
+		} );
+	}
+	updateContrast();
+
 	function clearErrors() {
 		status.replaceChildren();
 		ORDER.forEach( function ( name ) {
@@ -224,12 +301,15 @@
 
 	function refill( values ) {
 		TEXT.forEach( function ( name ) {
-			if ( typeof values[ name ] === 'string' ) {
+			if ( name === 'bg' || name === 'fg' ) {
+				setColour( name, typeof values[ name ] === 'string' ? values[ name ] : '' );
+			} else if ( typeof values[ name ] === 'string' ) {
 				field( name ).value = values[ name ];
 			} else if ( values[ name ] == null ) {
 				field( name ).value = '';
 			}
 		} );
+		updateContrast();
 		FLAGS.forEach( function ( name ) {
 			if ( field( name ) && typeof values[ name ] === 'boolean' ) {
 				field( name ).checked = values[ name ];
@@ -245,6 +325,13 @@
 		}
 	}
 
+	function drawCss( values ) {
+		var tag = document.getElementById( 'perfnotice-css' );
+		if ( tag && typeof values.css === 'string' ) {
+			tag.textContent = values.css;
+		}
+	}
+
 	function saved( values ) {
 		var text = i18n.__( 'Notice saved.', 'performant-site-notice' );
 		if ( values.state === 'scheduled' ) {
@@ -256,6 +343,7 @@
 		}
 		refill( values );
 		drawPages( values );
+		drawCss( values );
 		preview( values.preview );
 		notice( 'success', text );
 	}
@@ -277,7 +365,7 @@
 			p.textContent = e.message;
 			input.setAttribute( 'aria-invalid', 'true' );
 			input.setAttribute( 'aria-describedby', p.id );
-			input.parentNode.appendChild( p );
+			( input.closest( '.wp-picker-container' ) || input ).parentNode.appendChild( p );
 		} );
 		ORDER.some( function ( name ) {
 			if ( seen[ name ] ) {
@@ -287,7 +375,12 @@
 		} );
 		notice( 'error', i18n.__( 'Nothing was saved. Fix the fields marked below.', 'performant-site-notice' ) );
 		if ( first ) {
-			first.focus();
+			// A colour input is hidden until its picker opens; its swatch button takes the focus instead.
+			if ( first.offsetParent === null && first.closest( '.wp-picker-container' ) ) {
+				first.closest( '.wp-picker-container' ).querySelector( '.wp-color-result' ).focus();
+			} else {
+				first.focus();
+			}
 		}
 	}
 

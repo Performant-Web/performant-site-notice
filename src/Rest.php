@@ -73,6 +73,7 @@ final class Rest {
 	public static function get(): WP_REST_Response {
 		$values            = Settings::for_display();
 		$values['preview'] = Admin\Preview::html();
+		$values['css']     = Styles::css( Settings::get() );
 		return new WP_REST_Response( $values );
 	}
 
