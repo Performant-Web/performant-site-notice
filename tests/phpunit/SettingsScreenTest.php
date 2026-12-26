@@ -106,6 +106,30 @@ class SettingsScreenTest extends WP_UnitTestCase {
 		$this->assertLessThan( strpos( $html, 'perfnotice-diagnostics' ), strpos( $html, 'id="perfnotice-form"' ) );
 	}
 
+	public function test_no_javascript_line_inside_form() {
+		$html = $this->html();
+		$this->assertStringContainsString( '<noscript><p>Saving needs JavaScript.</p></noscript>', $html );
+		$this->assertGreaterThan( strpos( $html, 'id="perfnotice-form"' ), strpos( $html, '<noscript>' ) );
+		$this->assertLessThan( strpos( $html, 'class="submit"' ), strpos( $html, '<noscript>' ) );
+	}
+
+	public function test_script_loads_translations() {
+		global $submenu;
+		$GLOBALS['menu'] = array();
+		$submenu         = array();
+		SettingsScreen::register_hooks();
+		do_action( 'admin_menu' );
+		$suffix = get_plugin_page_hookname( SettingsScreen::SLUG, 'options-general.php' );
+
+		set_current_screen( 'dashboard' ); // Core's own admin_enqueue_scripts callbacks read the current screen.
+		wp_dequeue_script( 'perfnotice-screen' );
+		do_action( 'admin_enqueue_scripts', $suffix );
+		$script = wp_scripts()->registered['perfnotice-screen'];
+		$this->assertContains( 'wp-i18n', $script->deps );
+		$this->assertContains( 'wp-api-fetch', $script->deps );
+		$this->assertSame( 'performant-site-notice', $script->textdomain );
+	}
+
 	public function test_query_budget() {
 		global $wpdb;
 		$before = $wpdb->num_queries;

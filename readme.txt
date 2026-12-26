@@ -24,6 +24,7 @@ At the bottom of the screen, fixed in place. If a cookie consent bar is also sho
 = 0.1.0 =
 * In development.
 * Settings screen: a preview of the saved notice, rendered as visitors get it.
+* Settings screen: "Saving needs JavaScript." shows without JavaScript, and the screen's text can be translated.
 * Copy diagnostics: a plain-text block on the settings screen and in Site Health → Info for support requests. Nothing personal, nothing sent.
 * Uninstall removes the settings on every site unless "keep data" is ticked on that site.
 * On themes without wp_body_open, the bottom notice stays under a cookie consent bar until the visitor answers it (tested).

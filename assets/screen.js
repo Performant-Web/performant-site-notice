@@ -7,7 +7,11 @@
 	var FLAGS = [ 'hide_on_cart_checkout', 'keep_data' ];
 	var form = document.getElementById( 'perfnotice-form' );
 	var status = document.getElementById( 'perfnotice-status' );
-	var i18n = window.wp && window.wp.i18n ? window.wp.i18n : { __: function ( s ) { return s; } };
+	// wp-i18n is declared as a dependency, so this guard is only a fallback; it keeps the screen working if it is missing.
+	var i18n = window.wp && window.wp.i18n ? window.wp.i18n : {
+		__: function ( s ) { return s; },
+		sprintf: function ( s, v ) { return s.replace( '%s', v ); }
+	};
 
 	// Copy diagnostics: the button stays hidden without the clipboard; the read-only block still works.
 	var copy = document.getElementById( 'perfnotice-copy' );
@@ -26,10 +30,6 @@
 	if ( ! form || ! status || ! window.wp || ! window.wp.apiFetch ) {
 		return;
 	}
-
-	var noscript = document.createElement( 'noscript' );
-	noscript.textContent = i18n.__( 'Saving needs JavaScript.', 'performant-site-notice' );
-	form.appendChild( noscript );
 
 	function field( name ) {
 		return form.elements[ name ];
@@ -98,7 +98,7 @@
 	function saved( values ) {
 		var text = i18n.__( 'Notice saved.', 'performant-site-notice' );
 		if ( values.state === 'scheduled' ) {
-			text += ' ' + i18n.__( 'It will show from', 'performant-site-notice' ) + ' ' + values.start + '.';
+			text += ' ' + i18n.sprintf( i18n.__( 'It will show from %s.', 'performant-site-notice' ), values.start );
 		} else if ( values.state === 'ended' ) {
 			text += ' ' + i18n.__( "Its end date has passed, so it isn't shown.", 'performant-site-notice' );
 		} else if ( values.state === 'empty' ) {
