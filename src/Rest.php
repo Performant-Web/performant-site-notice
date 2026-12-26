@@ -93,7 +93,14 @@ final class Rest {
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
-		return self::get();
+		$caches = $result['clear_caches'] ? CacheClear::run() : null;
+		do_action( 'perfnotice_saved', $result );
+
+		$response       = self::get();
+		$data           = $response->get_data();
+		$data['caches'] = $caches;
+		$response->set_data( $data );
+		return $response;
 	}
 
 	/**
@@ -110,6 +117,7 @@ final class Rest {
 			'end'                   => array( 'type' => 'string' ),
 			'hide_on_cart_checkout' => array( 'type' => 'boolean' ),
 			'keep_data'             => array( 'type' => 'boolean' ),
+			'clear_caches'          => array( 'type' => 'boolean' ),
 			'bg'                    => array( 'type' => 'string' ),
 			'fg'                    => array( 'type' => 'string' ),
 			'font'                  => array( 'type' => 'string' ),

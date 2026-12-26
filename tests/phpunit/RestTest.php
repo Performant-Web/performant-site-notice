@@ -66,6 +66,7 @@ class RestTest extends WP_UnitTestCase {
 		$this->assertSame( $start, $data['start'] );
 		$this->assertSame( $end, $data['end'] );
 		$this->assertSame( 'active', $data['state'] );
+		unset( $data['caches'] ); // Only a save answers with what it cleared.
 		$this->assertSame( $data, $this->call( 'GET' )->get_data() );
 	}
 

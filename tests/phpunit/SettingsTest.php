@@ -303,4 +303,18 @@ class SettingsTest extends WP_UnitTestCase {
 		$this->assertSame( '#123456', $saved['bg'] );
 		$this->assertTrue( Settings::for_display()['low_contrast'] );
 	}
+
+	public function test_clear_caches_default_and_round_trip() {
+		update_option(
+			Settings::OPTION,
+			array(
+				'schema'  => 1,
+				'message' => 'Hi',
+			)
+		);
+		$this->assertTrue( Settings::get()['clear_caches'] );
+		$this->assertFalse( Settings::save( array( 'clear_caches' => false ) )['clear_caches'] );
+		$this->assertFalse( Settings::get()['clear_caches'] );
+		$this->assertTrue( Settings::save( array( 'clear_caches' => true ) )['clear_caches'] );
+	}
 }
