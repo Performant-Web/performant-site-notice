@@ -73,3 +73,16 @@ export function labPage(): string {
 	const id = run( `wp post create --post_type=page --post_status=publish --post_title='Lab page' --post_content=${ quote( paragraphs ) } --porcelain` ).trim();
 	return run( `wp post list --post__in=${ id } --post_type=page --field=url` ).trim().split( '\n' ).pop() as string;
 }
+
+/** A published page with the given title; returns its id and URL. Delete it with `wp post delete <id> --force`. */
+export function labNamedPage( title: string ): { id: number; url: string } {
+	const id = run( `wp post create --post_type=page --post_status=publish --post_title=${ quote( title ) } --post_content='Measured.' --porcelain` ).trim();
+	const url = run( `wp post list --post__in=${ id } --post_type=page --field=url` ).trim().split( '\n' ).pop() as string;
+	return { id: Number( id ), url };
+}
+
+export function deletePages( ids: number[] ): void {
+	if ( ids.length ) {
+		run( `wp post delete ${ ids.join( ' ' ) } --force` );
+	}
+}

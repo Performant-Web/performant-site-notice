@@ -1,6 +1,7 @@
 import { request as playwrightRequest, type APIRequestContext } from '@playwright/test';
 import { test, expect, type RequestUtils } from '@wordpress/e2e-test-utils-playwright';
 import { perfHarness, perfSamples } from '../utils/debug-log';
+import { clearNotice, deletePages, labNamedPage, setNotice } from '../utils/lab';
 
 // Org pain suite, frontend-zero (QUALITY §3 and §5, SPEC §10): five front-end URLs, each
 // requested 50 times with the plugin inactive and 50 times active (in alternating rounds),
@@ -146,6 +147,46 @@ test.describe( 'Org pain suite: nothing added to the front end', () => {
 			.filter( ( { addedQueries } ) => addedQueries !== 0 )
 			.map( ( { path, addedQueries } ) => `${ path }: ${ addedQueries } added queries (median)` );
 		expect( failures, `+0 queries on the front end (SPEC §10)\n${ report }\n` ).toEqual( [] );
+	} );
+
+	// v0.2 (SPEC §10): an active banner with a chosen-pages list, own colours and a system font adds
+	// no query either. One chosen page is not measured, so the banner prints and PageList::matches()
+	// runs; one measured path is chosen, and must be +0 and carry no perfnotice at all.
+	test( 'front-end pages with chosen pages, own colours and a font: +0 queries', async ( { requestUtils, baseURL }, testInfo ) => {
+		const elsewhere = labNamedPage( 'Frontend zero hidden elsewhere' );
+		const chosen = labNamedPage( 'Frontend zero chosen' );
+		try {
+			setNotice( {
+				schema: 2,
+				message: 'Frontend zero v0.2',
+				link_url: '',
+				link_label: '',
+				start: null,
+				end: null,
+				hide_on_cart_checkout: false,
+				keep_data: false,
+				hide_pages: [ elsewhere.id, chosen.id ],
+				bg: '#112233',
+				fg: '#ffeedd',
+				font: 'monospace',
+			} );
+			const paths = [ ...frontEnd, pathOf( chosen.url ) ];
+			const visitor = await playwrightRequest.newContext( { baseURL, storageState: { cookies: [], origins: [] } } );
+			const home = await ( await visitor.get( '/', { maxRedirects: 0 } ) ).text();
+			expect( home, 'the banner prints on a page that is not chosen' ).toContain( 'perfnotice' );
+			expect( await ( await visitor.get( pathOf( chosen.url ), { maxRedirects: 0 } ) ).text(), 'a chosen page has nothing of ours' ).not.toContain( 'perfnotice' );
+
+			const { off, on, samples } = await compare( requestUtils, visitor, paths, RUNS );
+			await visitor.dispose();
+			await testInfo.attach( 'frontend-zero-v02-samples.json', { body: JSON.stringify( samples, null, 2 ), contentType: 'application/json' } );
+			const failures = paths
+				.filter( ( path ) => on[ path ].queries - off[ path ].queries !== 0 )
+				.map( ( path ) => `${ path }: ${ off[ path ].queries } → ${ on[ path ].queries } queries (median)` );
+			expect( failures, '+0 queries on the front end with the v0.2 settings (SPEC §10)' ).toEqual( [] );
+		} finally {
+			clearNotice();
+			deletePages( [ elsewhere.id, chosen.id ] );
+		}
 	} );
 
 	test( 'admin screens other than ours, logged in: +0 queries', async ( { requestUtils, baseURL } ) => {

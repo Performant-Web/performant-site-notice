@@ -47,6 +47,17 @@ test.describe( 'Front-end banner: accessibility', () => {
 		}
 	}
 
+	for ( const scheme of SCHEMES ) {
+		test( `axe: no color-contrast violation with own colours #112233/#ffeedd, ${ scheme }`, async ( { page } ) => {
+			setNotice( { ...NOTICE_WITH_LINK, schema: 2, bg: '#112233', fg: '#ffeedd' } );
+			await page.emulateMedia( { colorScheme: scheme } );
+			await page.goto( labPage(), { waitUntil: 'domcontentloaded' } );
+			await expect( page.locator( '.perfnotice' ) ).toBeVisible();
+			await expect( page.locator( '.perfnotice' ) ).toHaveCSS( 'background-color', 'rgb(17, 34, 51)' );
+			expect( ( await seriousViolations( page ) ).filter( ( v: { id: string } ) => v.id === 'color-contrast' ) ).toEqual( [] );
+		} );
+	}
+
 	test( 'keyboard only: Tab reaches the link, then the close button; the focus ring shows; Enter closes it with no console error', async ( { page } ) => {
 		const errors: string[] = [];
 		page.on( 'console', ( m ) => m.type() === 'error' && errors.push( m.text() ) );
