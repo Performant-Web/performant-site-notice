@@ -91,4 +91,48 @@ class RulesTest extends WP_UnitTestCase {
 		Rules::allows( true );
 		$this->assertSame( $before, $wpdb->num_queries );
 	}
+
+	public function test_chosen_pages() {
+		list( $a, $b ) = self::factory()->post->create_many( 2, array( 'post_type' => 'page' ) );
+		$seen          = null;
+		add_filter(
+			'perfnotice_show',
+			static function ( $result, $chosen ) use ( &$seen ) {
+				$seen = $chosen;
+				return $result;
+			},
+			10,
+			2
+		);
+		$this->go_to( get_permalink( $a ) );
+		$this->assertFalse( Rules::allows( false, array( $a ) ) );
+		$this->assertTrue( $seen );
+		$this->go_to( get_permalink( $b ) );
+		$this->assertTrue( Rules::allows( false, array( $a ) ) );
+		$this->assertFalse( $seen );
+		$this->assertTrue( Rules::allows( false, array() ) );
+		$this->go_to( get_permalink( $a ) );
+		add_filter( 'perfnotice_show', '__return_true', 20 );
+		$this->assertTrue( Rules::allows( false, array( $a ) ) );
+	}
+
+	public function test_front_page_and_posts_page() {
+		$front = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		$posts = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		$post  = self::factory()->post->create();
+		update_option( 'show_on_front', 'page' );
+		update_option( 'page_on_front', $front );
+		update_option( 'page_for_posts', $posts );
+		$this->go_to( home_url( '/' ) );
+		$this->assertFalse( Rules::allows( false, array( 0 ) ) );
+		$this->assertFalse( Rules::allows( false, array( $front, 0 ) ) );
+		$this->go_to( get_permalink( $post ) );
+		$this->assertTrue( Rules::allows( false, array( 0 ) ) );
+		$this->go_to( get_permalink( $posts ) );
+		$this->assertFalse( Rules::allows( false, array( $posts ) ) );
+		$this->go_to( home_url( '/?p=999999' ) );
+		$this->assertTrue( Rules::allows( false, array( 0 ) ), '404' );
+		$this->go_to( home_url( '/?s=x' ) );
+		$this->assertTrue( Rules::allows( false, array( 0 ) ), 'search' );
+	}
 }

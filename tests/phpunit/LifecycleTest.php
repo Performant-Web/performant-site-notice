@@ -19,7 +19,7 @@ class LifecycleTest extends WP_UnitTestCase {
 
 	public function test_created_lists_the_settings_option() {
 		$this->assertSame( array( 'options' => array( 'perfnotice_settings' ) ), Lifecycle::created() );
-		$this->assertSame( 1, Lifecycle::SCHEMA );
+		$this->assertSame( 2, Lifecycle::SCHEMA );
 	}
 
 	private function perfnotice_options(): array {

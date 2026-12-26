@@ -31,7 +31,7 @@ class DiagnosticsTest extends WP_UnitTestCase {
 			'perfnotice_settings',
 			array_merge(
 				array(
-					'schema'                => 1,
+					'schema'                => 2,
 					'message'               => 'Back soon',
 					'link_url'              => '',
 					'link_label'            => '',

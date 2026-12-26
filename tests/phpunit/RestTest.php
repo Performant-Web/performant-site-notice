@@ -165,4 +165,23 @@ class RestTest extends WP_UnitTestCase {
 			$this->assertSame( 'rest_no_route', $response->get_data()['code'], $method );
 		}
 	}
+
+	public function test_hide_pages_round_trip() {
+		$ids      = self::factory()->post->create_many( 2, array( 'post_type' => 'page' ) );
+		$response = $this->call( 'POST', array( 'hide_pages' => $ids ) );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( $ids, $response->get_data()['hide_pages'] );
+		$this->assertSame( array(), $this->call( 'GET' )->get_data()['hide_pages_missing'] );
+	}
+
+	public function test_hide_pages_too_many() {
+		$response = $this->call( 'POST', array( 'hide_pages' => self::factory()->post->create_many( 21 ) ) );
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertSame( 'hide_pages', $response->get_data()['data']['field'] );
+	}
+
+	public function test_hide_pages_editor_forbidden() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$this->assertSame( 403, $this->call( 'POST', array( 'hide_pages' => array( 1 ) ) )->get_status() );
+	}
 }

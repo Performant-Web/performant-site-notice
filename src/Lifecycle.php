@@ -16,7 +16,7 @@ final class Lifecycle {
 	/**
 	 * Version of the settings option's shape, stored inside it as the key `schema`.
 	 */
-	public const SCHEMA = 1;
+	public const SCHEMA = 2;
 
 	/**
 	 * Everything the plugin creates, by kind.

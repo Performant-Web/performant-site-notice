@@ -65,7 +65,14 @@ final class Settings {
 			'end'                   => null,
 			'hide_on_cart_checkout' => self::flag( $input, $current, 'hide_on_cart_checkout' ),
 			'keep_data'             => self::flag( $input, $current, 'keep_data' ),
+			'hide_pages'            => $current['hide_pages'],
 		);
+
+		if ( array_key_exists( 'hide_pages', $input ) ) {
+			$pages = PageList::sanitize( $input['hide_pages'] );
+			self::collect( $errors, $pages );
+			$values['hide_pages'] = is_array( $pages ) ? $pages : array();
+		}
 
 		$url = self::link_url( $input, $current, $errors );
 		if ( null !== $url ) {
@@ -101,6 +108,8 @@ final class Settings {
 		$values['end']     = Schedule::to_local( $values['end'] );
 		$values['version'] = $notice->version();
 		$values['state']   = $state;
+
+		$values['hide_pages_missing'] = PageList::missing( $values['hide_pages'] );
 		return $values;
 	}
 
@@ -119,6 +128,7 @@ final class Settings {
 			'end'                   => null,
 			'hide_on_cart_checkout' => true,
 			'keep_data'             => false,
+			'hide_pages'            => array(),
 		);
 	}
 
@@ -136,6 +146,8 @@ final class Settings {
 			case 'start':
 			case 'end':
 				return null === $value || is_int( $value );
+			case 'hide_pages':
+				return is_array( $value ) && array_filter( $value, 'is_int' ) === $value;
 			case 'hide_on_cart_checkout':
 			case 'keep_data':
 				return is_bool( $value );

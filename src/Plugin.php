@@ -59,7 +59,7 @@ final class Plugin {
 		if ( Schedule::STATE_ACTIVE !== Schedule::state( $notice->start(), $notice->end(), time() ) ) {
 			return;
 		}
-		if ( ! Rules::allows( $notice->hide_on_cart_checkout() ) ) {
+		if ( ! Rules::allows( $notice->hide_on_cart_checkout(), Settings::get()['hide_pages'] ) ) {
 			return;
 		}
 

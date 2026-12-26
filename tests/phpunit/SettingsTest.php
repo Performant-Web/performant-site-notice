@@ -39,7 +39,7 @@ class SettingsTest extends WP_UnitTestCase {
 		$this->assertSame( '', $s['message'] );
 		$this->assertTrue( $s['hide_on_cart_checkout'] );
 		$this->assertFalse( $s['keep_data'] );
-		$this->assertSame( 1, $s['schema'] );
+		$this->assertSame( 2, $s['schema'] );
 		$this->assertTrue( Settings::notice()->is_empty() );
 	}
 
@@ -67,7 +67,7 @@ class SettingsTest extends WP_UnitTestCase {
 		update_option( 'timezone_string', 'Europe/Paris' );
 		$saved = Settings::save( $this->valid() );
 		$this->assertIsArray( $saved );
-		$this->assertSame( 1, $saved['schema'] );
+		$this->assertSame( 2, $saved['schema'] );
 		$this->assertSame( gmmktime( 8, 0, 0, 1, 1, 2030 ), $saved['start'] );
 		wp_cache_flush();
 		$this->assertArrayHasKey( 'perfnotice_settings', wp_load_alloptions() );
@@ -207,5 +207,52 @@ class SettingsTest extends WP_UnitTestCase {
 	public function test_identical_save_is_success() {
 		Settings::save( $this->valid() );
 		$this->assertIsArray( Settings::save( $this->valid() ) );
+	}
+
+	public function test_hide_pages() {
+		update_option(
+			Settings::OPTION,
+			array(
+				'schema'  => 1,
+				'message' => 'Hi',
+			)
+		);
+		$this->assertSame( array(), Settings::get()['hide_pages'] );
+		$ids   = self::factory()->post->create_many( 2, array( 'post_type' => 'page' ) );
+		$saved = Settings::save( array( 'hide_pages' => $ids ) );
+		$this->assertSame( 2, $saved['schema'] );
+		$this->assertSame( $ids, $saved['hide_pages'] );
+		$kept = Settings::save( array( 'message' => 'Other' ) );
+		$this->assertSame( $ids, $kept['hide_pages'] );
+		$this->assertSame( array(), Settings::for_display()['hide_pages_missing'] );
+	}
+
+	public function test_hide_pages_error_writes_nothing() {
+		Settings::save( array( 'message' => 'Keep' ) );
+		$result = Settings::save(
+			array(
+				'message'    => str_repeat( '<em>a</em>', 120 ),
+				'hide_pages' => array( 'x' ),
+			)
+		);
+		$this->assertContains( 'perfnotice_bad_pages', $result->get_error_codes() );
+		$this->assertCount( 2, $result->get_error_codes() );
+		$this->assertSame( 'Keep', Settings::get()['message'] );
+	}
+
+	public function test_size_with_twenty_pages() {
+		$ids = range( 1000000, 1000019 );
+
+		$saved = Settings::save(
+			array(
+				'message'    => str_repeat( '<em>a</em>', 50 ) . str_repeat( 'b', 250 ),
+				'link_url'   => 'https://example.com/' . str_repeat( 'a', 480 ),
+				'link_label' => str_repeat( 'é', 100 ),
+				'start'      => '2030-01-01T09:00',
+				'end'        => '2030-01-02T09:00',
+			)
+		);
+		$full  = array_merge( $saved, array( 'hide_pages' => $ids ) );
+		$this->assertLessThan( 2048, strlen( maybe_serialize( $full ) ) );
 	}
 }
