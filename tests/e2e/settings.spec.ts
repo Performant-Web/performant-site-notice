@@ -44,6 +44,13 @@ test.describe( 'Settings screen', () => {
 		expect( stored.start ).toBeFalsy();
 	} );
 
+	test( 'says when a scheduled notice will show, as one sentence', async ( { page } ) => {
+		await page.locator( '#perfnotice-message' ).fill( 'Coming soon' );
+		await page.locator( '#perfnotice-start' ).fill( '2031-01-02T10:00' );
+		await page.getByRole( 'button', { name: 'Save' } ).click();
+		await expect( page.locator( '#perfnotice-status' ) ).toContainText( /Notice saved\. It will show from 2031-01-02[^.]*\./);
+	} );
+
 	test( 'shows the stored, filtered message', async ( { page } ) => {
 		await page.locator( '#perfnotice-message' ).fill( '<script>alert(1)</script>bold <strong>x</strong>' );
 		await page.getByRole( 'button', { name: 'Save' } ).click();
