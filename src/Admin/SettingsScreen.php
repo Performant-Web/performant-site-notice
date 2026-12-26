@@ -67,6 +67,7 @@ final class SettingsScreen {
 		);
 		// Language packs deliver the script's strings through this; without it the screen stays English.
 		wp_set_script_translations( 'perfnotice-screen', 'performant-site-notice' );
+		VisitorCheck::enqueue();
 	}
 
 	/**
@@ -92,6 +93,7 @@ final class SettingsScreen {
 				<p class="submit"><button type="submit" class="button button-primary"><?php echo esc_html__( 'Save', 'performant-site-notice' ); ?></button></p>
 				<div id="perfnotice-status" role="status" aria-live="polite"></div>
 			</form>
+			<?php VisitorCheck::render(); ?>
 			<?php self::diagnostics(); ?>
 		</div>
 		<?php
