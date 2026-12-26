@@ -43,7 +43,7 @@ class ReadmeTest extends WP_UnitTestCase {
 	 * @return string
 	 */
 	private function readme(): string {
-		return (string) file_get_contents( dirname( __DIR__, 2 ) . '/readme.txt' );
+		return (string) file_get_contents( dirname( __DIR__, 2 ) . '/readme.txt' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local file.
 	}
 
 	/**
@@ -55,7 +55,7 @@ class ReadmeTest extends WP_UnitTestCase {
 		$pattern  = "/(?:new WP_Error\\(|self::error\\(|self::label_error\\()\\s*'[^']*'\\s*,\\s*'((?:[^'\\\\]|\\\\.)*)'/s";
 		$messages = array();
 		foreach ( array( 'Message.php', 'Schedule.php', 'Settings.php' ) as $file ) {
-			$source = (string) file_get_contents( dirname( __DIR__, 2 ) . '/src/' . $file );
+			$source = (string) file_get_contents( dirname( __DIR__, 2 ) . '/src/' . $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local file.
 			preg_match_all( $pattern, $source, $found );
 			foreach ( $found[1] as $message ) {
 				$messages[] = stripslashes( $message );
