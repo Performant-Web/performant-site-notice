@@ -27,15 +27,25 @@ class ReadmeTest extends WP_UnitTestCase {
 	public function test_error_messages_listed(): void {
 		$readme   = $this->readme();
 		$messages = array();
-		foreach ( array( 'Message', 'Schedule', 'Settings' ) as $class ) {
+		foreach ( array( 'Message', 'Schedule', 'Settings', 'PageList', 'Colours' ) as $class ) {
 			$source = (string) file_get_contents( dirname( __DIR__, 2 ) . '/src/' . $class . '.php' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
-			preg_match_all( "/(?:new WP_Error|self::error|self::label_error)\(\s*[^,()]+,\s*'([^']+)'/", $source, $found );
+			preg_match_all( "/(?:new WP_Error|self::error|self::label_error|->add)\(\s*[^,()]+,\s*'([^']+)'/", $source, $found );
 			$messages = array_merge( $messages, $found[1] );
 		}
 		$this->assertGreaterThanOrEqual( 10, count( $messages ) );
 		foreach ( $messages as $message ) {
 			$this->assertStringContainsString( $message, $readme );
 		}
+	}
+
+	/**
+	 * The v0.2 readme names the developer hooks and the release entry.
+	 */
+	public function test_v02_hooks_and_changelog_named(): void {
+		$readme = $this->readme();
+		$this->assertStringContainsString( 'perfnotice_saved', $readme );
+		$this->assertStringContainsString( '= 0.2.0 =', $readme );
+		$this->assertStringContainsString( 'Upgrading changes nothing visitors see until you set something.', $readme );
 	}
 
 	/**
