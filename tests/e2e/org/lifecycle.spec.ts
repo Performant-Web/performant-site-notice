@@ -30,4 +30,30 @@ test.describe( 'Org pain suite: lifecycle', () => {
 		expect( ourLogLines( readDebugLog() ), 'debug.log lines from our files' ).toEqual( [] );
 		expect( leftovers(), 'nothing with our prefix after uninstall (QUALITY §3.1)' ).toEqual( [] );
 	} );
+
+	test( 'with keep data ticked, uninstall leaves only the settings option', async ( { requestUtils } ) => {
+		await setPluginStatus( requestUtils, 'active' );
+		await requestUtils.rest( {
+			method: 'POST',
+			path: '/performant-notice/v1/settings',
+			data: {
+				message: 'Kept after uninstall',
+				link_url: 'https://example.com/sale',
+				link_label: 'Shop',
+				start: '2030-01-01T09:00',
+				end: '2030-01-02T09:00',
+				hide_on_cart_checkout: false,
+				keep_data: true,
+			},
+		} );
+
+		await setPluginStatus( requestUtils, 'inactive' );
+		expect( wpCli( 'plugin uninstall performant-site-notice --skip-delete' ) ).toContain( 'Success' );
+
+		try {
+			expect( leftovers(), 'keep data ticked: only the settings option stays' ).toEqual( [ 'option:perfnotice_settings' ] );
+		} finally {
+			wpCli( 'option delete perfnotice_settings' );
+		}
+	} );
 } );

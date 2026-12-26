@@ -19,3 +19,4 @@ Performant Site Notice is in development and not yet released.
 * In development.
 * Settings screen: a preview of the saved notice, rendered as visitors get it.
 * Copy diagnostics: a plain-text block on the settings screen and in Site Health → Info for support requests. Nothing personal, nothing sent.
+* Uninstall removes the settings on every site unless "keep data" is ticked on that site.
