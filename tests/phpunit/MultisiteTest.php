@@ -178,6 +178,9 @@ class MultisiteTest extends WP_UnitTestCase {
 		$submenu = array();
 		SettingsScreen::register_hooks();
 
+		// Positive control: the detector must find our callback where register_hooks() hooks it, or the empty-list checks below could pass for any hook.
+		$this->assertContains( SettingsScreen::class, $this->our_callbacks_on( 'admin_menu' ), 'detector finds our admin_menu callback' );
+
 		do_action( 'network_admin_menu' );
 
 		$this->assertNotContains( SettingsScreen::SLUG, wp_list_pluck( $menu, 2 ), 'no network menu entry' );
