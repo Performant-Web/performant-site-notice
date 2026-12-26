@@ -25,8 +25,10 @@ function quote( value: string ): string {
 /** Switch to a lab theme, or back to the theme that was active before ('default'). */
 export function labTheme( name: string ): void {
 	if ( name === 'default' ) {
+		// Activating a theme makes WordPress save theme_mods_<slug>; those options carry our prefix, so
+		// they go with the lab themes, after the switch back (the active theme's mods must stay).
 		run(
-			`if [ -f ${ PREVIOUS_THEME } ]; then wp theme activate "$(cat ${ PREVIOUS_THEME })" && rm -f ${ PREVIOUS_THEME }; fi; rm -rf ${ LAB_THEMES.map( ( t ) => `wp-content/themes/${ t }` ).join( ' ' ) }`
+			`if [ -f ${ PREVIOUS_THEME } ]; then wp theme activate "$(cat ${ PREVIOUS_THEME })" && rm -f ${ PREVIOUS_THEME }; fi; rm -rf ${ LAB_THEMES.map( ( t ) => `wp-content/themes/${ t }` ).join( ' ' ) }; ${ LAB_THEMES.map( ( t ) => `wp option delete theme_mods_${ t } || true` ).join( '; ' ) }`
 		);
 		return;
 	}
