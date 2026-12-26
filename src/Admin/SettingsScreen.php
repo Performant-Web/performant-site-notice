@@ -150,6 +150,7 @@ final class SettingsScreen {
 		}
 		self::pages_row( $v );
 		self::look_rows( $v );
+		self::checkbox_row( 'clear_caches', __( 'Page caches', 'performant-site-notice' ), __( 'Clear page caches when I save', 'performant-site-notice' ), ! empty( $v['clear_caches'] ) );
 		self::checkbox_row( 'keep_data', __( 'Keep data', 'performant-site-notice' ), __( "Keep the notice's settings when the plugin is deleted", 'performant-site-notice' ), ! empty( $v['keep_data'] ) );
 	}
 

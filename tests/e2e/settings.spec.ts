@@ -51,6 +51,20 @@ test.describe( 'Settings screen', () => {
 		await expect( page.locator( '#perfnotice-status' ) ).toContainText( /Notice saved\. It will show from 2031-01-02[^.]*\./);
 	} );
 
+	test( 'says no page cache was found on save, and stays silent with the box off', async ( { page, requestUtils } ) => {
+		await page.locator( '#perfnotice-message' ).fill( 'Cache check' );
+		await page.getByRole( 'button', { name: 'Save' } ).click();
+		await expect( page.locator( '#perfnotice-status' ) ).toContainText( 'No page cache was found.' );
+
+		await page.locator( '#perfnotice-clear_caches' ).uncheck();
+		await page.getByRole( 'button', { name: 'Save' } ).click();
+		await expect( page.locator( '#perfnotice-status' ) ).toContainText( 'Notice saved.' );
+		await expect( page.locator( '#perfnotice-status' ) ).not.toContainText( 'No page cache was found.' );
+
+		const stored = await requestUtils.rest( { path: '/performant-notice/v1/settings' } );
+		expect( stored.clear_caches ).toBe( false );
+	} );
+
 	test( 'shows the stored, filtered message', async ( { page } ) => {
 		await page.locator( '#perfnotice-message' ).fill( '<script>alert(1)</script>bold <strong>x</strong>' );
 		await page.getByRole( 'button', { name: 'Save' } ).click();

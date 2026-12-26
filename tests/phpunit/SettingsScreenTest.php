@@ -43,7 +43,7 @@ class SettingsScreenTest extends WP_UnitTestCase {
 
 	public function test_fields_in_order() {
 		$html  = $this->html();
-		$order = array( 'perfnotice-message', 'perfnotice-link_url', 'perfnotice-link_label', 'perfnotice-start', 'perfnotice-end', 'perfnotice-keep_data', 'perfnotice-preview', 'perfnotice-status' );
+		$order = array( 'perfnotice-message', 'perfnotice-link_url', 'perfnotice-link_label', 'perfnotice-start', 'perfnotice-end', 'perfnotice-clear_caches', 'perfnotice-keep_data', 'perfnotice-preview', 'perfnotice-status' );
 		$last  = -1;
 		foreach ( $order as $id ) {
 			$pos = strpos( $html, 'id="' . $id . '"' );
@@ -56,6 +56,20 @@ class SettingsScreenTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'maxlength="300"', $html );
 		$this->assertStringNotContainsString( 'perfnotice-hide_on_cart_checkout', $html );
 		$this->assertStringContainsString( 'A page cache may keep the old page for a while.', $html );
+	}
+
+	public function test_clear_caches_checkbox_defaults_to_ticked() {
+		$html = $this->html();
+		$this->assertMatchesRegularExpression( '/id="perfnotice-clear_caches" name="clear_caches" value="1" checked=.checked. \/> Clear page caches when I save/', $html );
+		$this->assertStringContainsString( '<th scope="row">Page caches</th>', $html );
+	}
+
+	public function test_clear_caches_checkbox_unticked_when_stored_false() {
+		$settings                 = get_option( 'perfnotice_settings' );
+		$settings['clear_caches'] = false;
+		update_option( 'perfnotice_settings', $settings );
+		$html = $this->html();
+		$this->assertStringContainsString( 'id="perfnotice-clear_caches" name="clear_caches" value="1" />', $html );
 	}
 
 	public function test_woocommerce_checkbox_when_active() {

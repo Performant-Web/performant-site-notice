@@ -4,7 +4,7 @@
 
 	var ORDER = [ 'message', 'link_url', 'link_label', 'start', 'end', 'hide_pages', 'bg', 'fg', 'font' ];
 	var TEXT = [ 'message', 'link_url', 'link_label', 'start', 'end', 'bg', 'fg', 'font' ];
-	var FLAGS = [ 'hide_on_cart_checkout', 'keep_data' ];
+	var FLAGS = [ 'hide_on_cart_checkout', 'clear_caches', 'keep_data' ];
 	var form = document.getElementById( 'perfnotice-form' );
 	var status = document.getElementById( 'perfnotice-status' );
 	// wp-i18n is declared as a dependency, so this guard is only a fallback; it keeps the screen working if it is missing.
@@ -332,6 +332,24 @@
 		}
 	}
 
+	// What the cache clear did (F13): null when the box was off, so nothing is added.
+	function cacheLine( caches ) {
+		if ( ! caches ) {
+			return '';
+		}
+		if ( caches.found.length === 0 ) {
+			return ' ' + i18n.__( 'No page cache was found.', 'performant-site-notice' );
+		}
+		var line = '';
+		if ( caches.cleared.length ) {
+			line += ' ' + i18n.sprintf( i18n.__( 'Cleared: %s.', 'performant-site-notice' ), caches.cleared.join( ', ' ) );
+		}
+		if ( caches.failed.length ) {
+			line += ' ' + i18n.sprintf( i18n.__( 'Could not clear %s. Clear it by hand in that plugin\'s settings.', 'performant-site-notice' ), caches.failed.join( ', ' ) );
+		}
+		return line;
+	}
+
 	function saved( values ) {
 		var text = i18n.__( 'Notice saved.', 'performant-site-notice' );
 		if ( values.state === 'scheduled' ) {
@@ -341,6 +359,7 @@
 		} else if ( values.state === 'empty' ) {
 			text += ' ' + i18n.__( 'There is no message, so nothing is shown.', 'performant-site-notice' );
 		}
+		text += cacheLine( values.caches );
 		refill( values );
 		drawPages( values );
 		drawCss( values );
