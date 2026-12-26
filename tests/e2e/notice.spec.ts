@@ -72,18 +72,36 @@ test.describe( 'Front-end banner', () => {
 		await expect( page.locator( '.perfnotice' ) ).toHaveCSS( 'position', 'fixed' );
 	} );
 
-	// SPEC §15.4: does the bottom bar collide with a consent bar? Recorded for the PR description.
-	test( 'records whether the bottom bar overlaps the consent bar', async ( { page } ) => {
+	// SPEC §15.4 (#26): the visitor must be able to answer a consent prompt, so we stay under it (z-index 999).
+	test( 'a consent bar stays on top of the bottom bar, and the bar shows once it is gone', async ( { page } ) => {
 		labTheme( 'perfnotice-lab-no-body-open' );
 		consentBar( 'on' );
 		setNotice( NOTICE );
 		await page.goto( labPage(), { waitUntil: 'domcontentloaded' } );
-		const boxes = await page.evaluate( () => {
-			const rect = ( el: Element | null ) => ( el ? el.getBoundingClientRect().toJSON() : null );
-			const consent = document.querySelector( '#lab-consent-bar' );
-			return { banner: rect( document.querySelector( '.perfnotice' ) ), consent: rect( consent ) };
-		} );
-		test.info().annotations.push( { type: 'boxes', description: JSON.stringify( boxes ) } );
-		expect( boxes.banner ).not.toBeNull();
+		await expect( page.locator( '.perfnotice' ) ).toHaveCount( 1 );
+		await expect( page.locator( '#lab-consent-bar' ) ).toHaveCount( 1 );
+
+		const hitAtCentreOf = ( selector: string ) =>
+			page.evaluate( ( sel ) => {
+				const target = document.querySelector( sel );
+				if ( ! target ) {
+					return { found: false, self: false, banner: false };
+				}
+				const box = target.getBoundingClientRect();
+				const hit = document.elementFromPoint( box.left + box.width / 2, box.top + box.height / 2 );
+				return {
+					found: true,
+					self: !! hit && target.contains( hit ),
+					banner: !! hit?.closest( '.perfnotice' ),
+				};
+			}, selector );
+
+		const onConsent = await hitAtCentreOf( '#lab-consent-bar' );
+		expect( onConsent ).toEqual( { found: true, self: true, banner: false } );
+
+		// Removing the consent bar stands in for the visitor answering it.
+		await page.evaluate( () => document.querySelector( '#lab-consent-bar' )?.remove() );
+		const onBanner = await hitAtCentreOf( '.perfnotice' );
+		expect( onBanner ).toEqual( { found: true, self: true, banner: true } );
 	} );
 } );

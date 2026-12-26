@@ -13,6 +13,12 @@ One dismissible banner across your site for holiday hours or a shipping delay. N
 
 Performant Site Notice is in development and not yet released.
 
+== Frequently Asked Questions ==
+
+= Where does the notice show if my theme doesn't support wp_body_open? =
+
+At the bottom of the screen, fixed in place. If a cookie consent bar is also shown there, the consent bar stays on top until the visitor answers it; then the notice is visible.
+
 == Changelog ==
 
 = 0.1.0 =
@@ -20,3 +26,4 @@ Performant Site Notice is in development and not yet released.
 * Settings screen: a preview of the saved notice, rendered as visitors get it.
 * Copy diagnostics: a plain-text block on the settings screen and in Site Health → Info for support requests. Nothing personal, nothing sent.
 * Uninstall removes the settings on every site unless "keep data" is ticked on that site.
+* On themes without wp_body_open, the bottom notice stays under a cookie consent bar until the visitor answers it (tested).
