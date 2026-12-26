@@ -7,7 +7,7 @@
 | Slug | `performant-site-notice` (free on WordPress.org: yes, checked 2026-12-25; recheck before the repo is created) |
 | Status | approved 2026-12-25 |
 | Category | site-health-performance |
-| Last updated | 2026-12-25 |
+| Last updated | 2026-12-26 |
 | Minimum versions | WordPress 6.8, PHP 8.0 (factory `research/PRODUCTION_PROFILE.md`) |
 | Research | factory `research/performant-site-notice.md` |
 | Prefix | `perfnotice_` (options, hooks); namespace `Performant\SiteNotice`; REST `performant-notice/v1` |
@@ -62,6 +62,11 @@ Installs, dates and ratings from the WordPress.org API, 2026-12-25 (installs are
 | Colours | v0.1: the theme's colours; own colours **later** | F7 |
 | Several banners, rules per page or role | later (§7) | §7 |
 | Popups, timers, email forms, sales notifications | not doing | §6.1 |
+| Own colours (the "later" in the Colours row) | **v0.2** | F11 |
+| Rules per page, the "chosen pages" part (the "later" in the rules row) | **v0.2**: hide on chosen pages | F10 |
+| "What visitors see" check (P1) | **v0.2** | F12 |
+| Clearing known page caches on save (§9 known edge) | **v0.2** | F13 |
+| Several banners, rules per role or date pattern | not in v0.2; see §15.5 | none |
 
 ## 5. Search keywords
 
@@ -98,6 +103,10 @@ All free, one banner:
 | F7 Looks: theme colours, light and dark | yes |
 | F8 Preview on the settings screen | yes |
 | F9 Copy diagnostics (CORE C8) | yes |
+| F10 Hide on chosen pages (**v0.2**) | v0.2 |
+| F11 Own colours and a system font (**v0.2**) | v0.2 |
+| F12 "What visitors see" check (**v0.2**) | v0.2 |
+| F13 Clear known page caches on save (**v0.2**) | v0.2 |
 
 - **F1:** a text box (plain text with bold, italic and links) and, optionally, a link address with its own label; the label is the whole banner's link. Maximum 300 characters.
 - **F2:** start and end, each optional, in the site's time zone. Before start and after end, nothing shows. Rendered with the dates as UTC timestamps in the HTML so a cached page still hides itself (§9).
@@ -107,6 +116,12 @@ All free, one banner:
 - **F6:** when WooCommerce is active, "Hide on cart and checkout" (default on) uses `is_cart()` and `is_checkout()`, which also work for the block cart and checkout.
 - **F7:** background and text use the theme's colours through CSS variables with fallbacks (`--wp--preset--color--contrast` and `--base`), links inherit, and focus is visible. A visitor's dark mode needs nothing extra.
 - **F9:** at the bottom of the settings screen, a read-only plain-text block (works without JavaScript; a Copy button appears when the clipboard is available) and the same facts in Site Health → Info: versions, the notice's state, message length (never its text), whether there is a link (never its address), placement, active plugins, and each detected problem (theme without `wp_body_open`; `WP_CACHE` on with a scheduled notice) with cause, fix and a Learn more link. Nothing is sent from the site.
+
+**v0.2 features.** Each is marked **v0.2**, free, and fits §6. The v0.1 text above is unchanged.
+- **F10 (v0.2): hide on chosen pages.** Next to the cart and checkout switch, a list of up to 20 pages, posts or the front page where the banner never shows. Stored as post IDs (and a flag for the front page) in the one option. A hidden page prints no banner, no style and no script, as on a page with no active banner (§6.9). Chosen pages are matched with `get_queried_object_id()` and `is_front_page()`, which are already known on a front-end request, so no query is added. A deleted or trashed page is dropped from the list when the screen is next saved, and the list shows it as "missing" until then.
+- **F11 (v0.2): own colours and a system font.** Optional background colour, text colour and font. Colours are hex values (`#rgb` or `#rrggbb`) chosen with the core colour picker; the font is one of "theme's font" (default) or a fixed list of system stacks (serif, sans-serif, monospace); no font file, no font host (§6.2). They are printed as the same CSS variables F7 uses, so the banner's CSS stays one block. Both colours are required together: one alone is refused, because a half-set pair can be unreadable. The screen shows the contrast ratio and warns below 4.5:1; it does not refuse a low ratio, as the owner may mean it. Own colours apply in light and dark alike. "Back to the theme's colours" clears both.
+- **F12 (v0.2): "What visitors see" check.** A button on the settings screen. The administrator's own browser requests the site's home page (and, optionally, one path on the same site typed in a box; never saved), without cookies, and reports in plain words: banner present once or not, inside `<body>` or at the bottom, hidden by its dates or not, and, if the page lacks it, the likely cause from F9's list (page cache keeps an old copy; hidden by F10 or F6; theme without `wp_body_open`). It runs only when the button is pressed. It makes no request from the server and none to another site; if the home address has a different origin from the admin, the browser cannot read it, and the screen says "this check cannot read your home page from here" with the manual steps.
+- **F13 (v0.2): clear known page caches on save.** After a successful save, the plugin asks each known page cache to clear (the list is the caches in §11 whose documented clear function is confirmed in the build issue, §15.3; a cache without one is dropped) and always fires the action `perfnotice_saved`, so a developer can clear anything else. A checkbox "Clear page caches when I save" (default on) turns it off. It runs only on save, never on a page load.
 
 **Not doing (v1), and why:** several banners, rules per page, role or date pattern (later; more than the basic job); own colours and fonts (later; the theme's are right by default); animation and sticky-while-scrolling (pushes the page or hides content); countdowns, popups and email capture (§6.1); view or click counts (§6.3); a block or shortcode (one site-wide banner is the product).
 
@@ -139,6 +154,32 @@ All free, one banner:
 9. **Not allowed, empty, multisite**
    - [ ] Without `manage_options`: no menu and the REST route answers 403.
    - [ ] On multisite, each site has its own notice and no network screen.
+10. **Hide on chosen pages (v0.2, F10)**
+   - [ ] Given a chosen page, then a signed-out request for it has no banner, no style and no script, and any other page has the banner.
+   - [ ] Given the front page chosen, then `/` has none and a post has it.
+   - [ ] Given no pages chosen (empty), then the banner shows everywhere F6 allows.
+   - [ ] Given 21 pages, then the screen refuses to save and says the limit is 20.
+   - [ ] Given a chosen page that is then trashed, then the screen shows it as "missing" and the next save drops it; the banner still shows on other pages.
+   - [ ] Without `manage_options`, the REST route refuses the list (403).
+11. **Own colours and a system font (v0.2, F11)**
+   - [ ] Given two valid colours, then the printed CSS holds exactly those values and nothing else the owner typed.
+   - [ ] Given `red`, `url(x)` or `#12` as a colour, then it is refused and the screen names the field.
+   - [ ] Given only one of the two colours, then the screen refuses to save and says to set both or neither.
+   - [ ] Given a pair below 4.5:1, then the screen warns and still saves.
+   - [ ] Given "Back to the theme's colours", then the stored colours are empty and the output is as in v0.1.
+   - [ ] Given the banner with own colours, then layout shift is 0 and no request leaves the site (no font file is requested).
+12. **"What visitors see" check (v0.2, F12)**
+   - [ ] Given an active banner, when the button is pressed, then the screen says it is present once, and the only request is to the site's own home page.
+   - [ ] Given an end date in the past, then the check says "hidden by its dates".
+   - [ ] Given a home address on another origin, then the screen says it cannot read it and gives the manual steps (error state).
+   - [ ] Given the page request fails (offline, 5xx), then the screen says so and states nothing about the banner.
+   - [ ] Given the button is never pressed, then the screen makes no request.
+13. **Clear caches on save (v0.2, F13)**
+   - [ ] Given a known cache is active, when a save succeeds, then its clear function is called once; and given the checkbox off, it is not.
+   - [ ] Given no known cache is active (empty), then nothing is called and the screen says no page cache was found.
+   - [ ] Given a cache's clear function throws, then the save still succeeds and the screen says to clear the cache by hand (error state).
+   - [ ] Given a failed save, then no cache is cleared.
+   - [ ] Given any page load, then no clear function runs and `perfnotice_saved` is not fired.
 
 ## 9. Design
 - **Components** (CORE C2, C3, C4, C8 and `Lifecycle` excluded): `Notice` (the values and the version hash), `Message` (kses and length), `Schedule` (dates, in the site's zone and as UTC), `Rules` (where it shows: cart, checkout, request type), `Placement` (`wp_body_open` and the fallback), `Renderer` (the HTML), `Styles` (the CSS block), `EarlyScript` (the `<head>` script that hides it), `DismissScript` (the close button), `Settings` (the one option), `Admin\SettingsScreen`, `Admin\Preview`, `Rest`.
@@ -155,6 +196,13 @@ All free, one banner:
 - **Hooks:** filter `perfnotice_show( $show )` (a developer can hide it on any request); filter `perfnotice_message( $html )` runs before kses; filter `perfnotice_allowed_html( $tags )` is not offered (the list is fixed).
 - **Admin:** Settings → Site Notice. Fields in the order of F1, F2, F6, a preview, and a line saying whether the theme fires `wp_body_open`. States: saved, save failed (nothing changed), date error.
 
+**v0.2 design.** Continues §9; no v0.1 line above changes.
+- **New components (v0.2):** `Colours` (hex check, the pair rule, the contrast ratio, the font list; F11), `PageList` (the chosen IDs, the 20 limit, the "missing" check; F10), `Admin\VisitorCheck` (the F12 button and its browser script, loaded on our screen only), `CacheClear` (the known-cache adapters and the `perfnotice_saved` action; F13). `Rules` also answers "is this a chosen page" using `PageList`; `Styles` prints the F11 variables; `Settings`, `SettingsScreen` and `Rest` carry the new fields.
+- **Stored (v0.2):** in the same autoloaded option, `hide_pages` (up to 20 integers and a front-page flag), `bg`, `fg`, `font` (a key from the fixed list) and `clear_caches` (boolean). The option stays under 2 KB; the limit of 20 keeps it so (checked in a test). No personal data. Removed on uninstall with the option, as before; nothing new to uninstall.
+- **Hooks (v0.2):** action `perfnotice_saved( $settings )`, fired once after a successful save; `perfnotice_show` also receives the chosen-pages result, so a developer can override it.
+- **States:** F10: empty list, limit error, "missing" page, permission 403. F11: both-or-neither error, refused value, low-contrast warning. F12: not run, running, present, absent with cause, cannot read, request failed. F13: no cache found, cleared, could not clear. Each is text, not a colour alone.
+- **The v0.1 schema** gets a new option version, with the new keys defaulting to empty/off/on as above, so an upgrade changes nothing a visitor sees until the owner sets something.
+
 | Component | Flows (§8) | Roles |
 | --- | --- | --- |
 | `Notice`, `Message`, `Renderer`, `Styles` | 1, 7 | administrator, signed out |
@@ -162,6 +210,10 @@ All free, one banner:
 | `DismissScript` | 3, 4 | signed out |
 | `Placement`, `Rules` | 5, 6, 8 | signed out, administrator |
 | `Settings`, `SettingsScreen`, `Preview`, `Rest` | 1, 2, 7, 9 | administrator, editor |
+| `PageList`, `Rules` (v0.2) | 10 | signed out, administrator |
+| `Colours`, `Styles` (v0.2) | 11 | signed out, administrator |
+| `Admin\VisitorCheck` (v0.2) | 12 | administrator |
+| `CacheClear` (v0.2) | 13 | administrator |
 
 ## 10. Performance budget
 
@@ -169,7 +221,10 @@ All free, one banner:
 | --- | --- | --- |
 | Front end, no active banner | +0 queries, 0 bytes of our code (PR gate) | QUALITY.md §5 |
 | Front end, banner active | +0 queries beyond the one autoloaded option, at most 1 KB of script and 1 KB of CSS (inline, no extra request), layout shift 0 | PHPUnit and Playwright |
+| Front end, v0.2 features (chosen pages, own colours) | +0 queries; the 1 KB script and 1 KB CSS limits still hold with own colours set; a chosen page prints 0 bytes of our code | PHPUnit, the front-end query budget in `bin/check`, and Playwright |
 | Our admin screen | at most 5 queries of our own | PHPUnit |
+| Our admin screen, v0.2 | still at most 5 of our own (the "missing" check reads the 20 IDs in one query); F12 sends nothing until pressed | PHPUnit |
+| Save, v0.2 | cache clearing runs on save only, never on a page load | PHPUnit |
 | Background work | none | none |
 
 ## 11. Compatibility
@@ -194,6 +249,13 @@ All free, one banner:
 | §6.4, §6.7 | `tests/phpunit/NoAdvertsTest.php` | One submenu, no notice outside our screen; the plugin folder has no third-party files |
 | §6.9, §10 | the front-end query budget in `bin/check` | +0 |
 | Flow 9 | `tests/phpunit/CapabilityTest.php` | 403 and no menu |
+| Flow 10 (v0.2) | `tests/phpunit/PageListTest.php`, `tests/e2e/chosen-pages.spec.ts` | Absent on chosen pages, present elsewhere; limit, empty, missing and 403 states |
+| Flow 11 (v0.2) | `tests/phpunit/ColoursTest.php`, `tests/e2e/colours.spec.ts` | Only valid hex in the CSS; pair rule; contrast warning; shift 0; no font request |
+| Flow 12 (v0.2) | `tests/e2e/visitor-check.spec.ts` | Each state of the check; the only request is to the home page; none until pressed |
+| Flow 13 (v0.2) | `tests/phpunit/CacheClearTest.php` | Clear called once on a good save only; failure caught; none on page loads |
+| §6.9, §10 (v0.2) | the front-end query budget in `bin/check` | +0 with chosen pages and colours set |
+
+Edge cases (v0.2): a chosen page that is the posts page or the shop page; a front page set to a static page that is also chosen; colours `#FFF` and `#ffffff` (stored the same way); a pair of the same colour (ratio 1:1, warned); a home address with a port or a subfolder; the check against a page that redirects; a cache adapter that is active but returns nothing.
 
 Edge cases: a message of 300 characters and one of 301; a right-to-left site; a link with a query string and a fragment; the site's time zone on the day of daylight-saving change; dates at the exact minute; a visitor with storage turned off (the banner shows every page and the close button still hides it for that page); keyboard only and axe in light and dark.
 
@@ -211,6 +273,10 @@ Activation changes nothing for visitors. Deactivation removes the banner at once
 2. **Dismissal storage:** whether `localStorage` dismissal needs a notice in the EU is not answered; a legal check decides. (Before release; v0.1 ships session-only until answered.)
 3. **Cache clear on save:** the documented clear-cache function of each cache in §11 and its first version. (The developer, in that issue; a cache without one is dropped.)
 4. **Fallback at the bottom:** whether a bottom bar on themes without `wp_body_open` collides with common consent bars. (The developer, on the test page.)
+5. **Not in v0.2, for Mike (v0.2 planning, 2026-12-26):** several banners, and rules per role or date pattern. They change the product from "one banner" (§1, §7) and the option's size and screen, and may belong in Pro (a free/Pro move, which only Mike decides). Recommendation: leave out of v0.2; decide with the first users' feedback.
+6. **Not in v0.2, for Mike:** `localStorage` dismissal (§13, §15.2) waits for the legal check; recommendation: unchanged.
+7. **Not in v0.2, for Mike:** the F13 list of caches depends on §15.3; no cache function is written in this SPEC because none has been read. Recommendation: the build issue reads each cache's documentation and keeps only the confirmed ones.
+8. **F12 and a different home origin:** how many sites have the home address on another origin from the admin is unknown; the screen handles it by saying so (flow 12). A server-side loopback request was not chosen, as it can be blocked and is a request the site makes.
 
 ## 16. Sources
 - Installs, ratings, dates: https://api.wordpress.org/plugins/info/1.2/ (searches "site notice bar", "announcement bar", "notification bar"), 2026-12-25.
