@@ -39,6 +39,15 @@ class ReadmeTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The close button's description says the closed notice lasts for the visit, not until a change.
+	 */
+	public function test_close_described_as_visit_only(): void {
+		$readme = $this->readme();
+		$this->assertStringNotContainsString( 'stays closed until', $readme );
+		$this->assertStringContainsString( 'for the rest of that visit', $readme );
+	}
+
+	/**
 	 * The readme names the dismissal storage in use, and only that one.
 	 */
 	public function test_storage_named(): void {

@@ -17,10 +17,10 @@ What it does:
 
 * One message, with bold, italic and an optional link.
 * Start and end dates, in your site's time zone.
-* A close button; a closed notice stays closed until you change it.
+* A close button; a closed notice stays closed for the rest of that visit, and shows again once you change it.
 * No layout shift and no flash: the notice's space is part of the page.
 * Shows on every theme, with a fallback when a theme lacks wp_body_open.
-* Hides itself on the WooCommerce cart and checkout.
+* Hides itself on the WooCommerce cart and checkout, unless you turn that off.
 * Uses your theme's colours, in light and dark.
 * A preview of the saved notice on the settings screen.
 * Copy diagnostics: a plain-text block for support requests.
@@ -92,7 +92,7 @@ Deleting the plugin removes its settings unless "Keep the notice's settings when
 = 0.1.0 =
 * One site notice with an optional link, start and end dates, and a close button.
 * No layout shift, safe behind page caches, theme colours in light and dark.
-* Hidden on the WooCommerce cart and checkout.
+* Hidden on the WooCommerce cart and checkout (an option, on by default).
 * A closed notice is remembered for the visit (sessionStorage). If a later version changes where it is remembered, visitors see the notice once more.
 * Settings screen: a preview of the saved notice, rendered as visitors get it.
 * Settings screen: "Saving needs JavaScript." shows without JavaScript, and the screen's text can be translated.
