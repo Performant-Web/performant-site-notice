@@ -10,14 +10,19 @@ test.describe( 'What visitors see', () => {
 
 	test( 'sends nothing until pressed; an active banner is read once, without cookies', async ( { page, admin } ) => {
 		setNotice( NOTICE );
-		await admin.visitAdminPage( ...SCREEN );
-		await page.waitForLoadState( 'networkidle' );
+		// Recording starts before the page loads; only requests for the home address count.
 		const requests: any[] = [];
-		page.on( 'request', ( r ) => requests.push( r ) );
-		await page.waitForTimeout( 500 );
+		page.on( 'request', ( r ) => {
+			if ( r.resourceType() === 'fetch' && new URL( r.url() ).pathname === '/' ) {
+				requests.push( r );
+			}
+		} );
+		await admin.visitAdminPage( ...SCREEN );
+		const button = page.getByRole( 'button', { name: 'Check what visitors see' } );
+		await expect( button ).toBeVisible();
 		expect( requests ).toHaveLength( 0 );
 
-		await page.getByRole( 'button', { name: 'Check what visitors see' } ).click();
+		await button.click();
 		await expect( page.locator( '#perfnotice-check-result' ) ).toContainText( 'The notice is on this page once, at the top.' );
 		expect( requests ).toHaveLength( 1 );
 		expect( requests[ 0 ].method() ).toBe( 'GET' );
@@ -25,7 +30,8 @@ test.describe( 'What visitors see', () => {
 	} );
 
 	test( 'an ended notice says it is hidden by its dates', async ( { page, admin } ) => {
-		setNotice( { ...NOTICE, end: Math.floor( Date.now() / 1000 ) - 3600 } );
+		// A fixed past end date (2000-01-01 UTC), so the test does not depend on the real clock.
+		setNotice( { ...NOTICE, end: 946684800 } );
 		await admin.visitAdminPage( ...SCREEN );
 		await page.getByRole( 'button', { name: 'Check what visitors see' } ).click();
 		await expect( page.locator( '#perfnotice-check-result' ) ).toContainText( 'It is hidden by its dates.' );
