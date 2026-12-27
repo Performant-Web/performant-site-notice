@@ -227,6 +227,15 @@ class SettingsTest extends WP_UnitTestCase {
 		$this->assertSame( array(), Settings::for_display()['hide_pages_missing'] );
 	}
 
+	public function test_clearing_hide_pages_saves_an_empty_list() {
+		$ids = self::factory()->post->create_many( 2, array( 'post_type' => 'page' ) );
+		Settings::save( array( 'hide_pages' => $ids ) );
+		$cleared = Settings::save( array( 'hide_pages' => array() ) );
+		$this->assertIsArray( $cleared );
+		$this->assertSame( array(), $cleared['hide_pages'] );
+		$this->assertSame( array(), Settings::get()['hide_pages'] );
+	}
+
 	public function test_hide_pages_error_writes_nothing() {
 		Settings::save( array( 'message' => 'Keep' ) );
 		$result = Settings::save(

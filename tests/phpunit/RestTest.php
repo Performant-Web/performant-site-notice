@@ -175,6 +175,15 @@ class RestTest extends WP_UnitTestCase {
 		$this->assertSame( array(), $this->call( 'GET' )->get_data()['hide_pages_missing'] );
 	}
 
+	public function test_clearing_hide_pages_through_rest() {
+		$ids = self::factory()->post->create_many( 2, array( 'post_type' => 'page' ) );
+		$this->assertSame( 200, $this->call( 'POST', array( 'hide_pages' => $ids ) )->get_status() );
+		$response = $this->call( 'POST', array( 'hide_pages' => array() ) );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( array(), $response->get_data()['hide_pages'] );
+		$this->assertSame( array(), $this->call( 'GET' )->get_data()['hide_pages'] );
+	}
+
 	public function test_hide_pages_too_many() {
 		$response = $this->call( 'POST', array( 'hide_pages' => self::factory()->post->create_many( 21 ) ) );
 		$this->assertSame( 400, $response->get_status() );
