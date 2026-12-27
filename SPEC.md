@@ -271,11 +271,21 @@ Activation changes nothing for visitors. Deactivation removes the banner at once
 ## 15. Open questions
 1. **Parity (resolved, lead, 2026-12-25):** the free versions of WPFront and Simple Banner are read before the WordPress.org submission, not before the build issues. Any free feature not in §4 becomes a row marked **decide**, each with a recommendation, and gets its own `needs-human` issue. §4's first column is filled then, with the date read and source URL in §16. The table stands for v0.1 until then.
 2. **Dismissal storage:** whether `localStorage` dismissal needs a notice in the EU is not answered; a legal check decides. (Before release; v0.1 ships session-only until answered.)
-3. **Cache clear on save:** the documented clear-cache function of each cache in §11 and its first version. (The developer, in that issue; a cache without one is dropped.)
+3. **Cache clear on save (settled, developer, 2026-12-27):** the clear call for each cache in §11, read from that cache's own source (or its documentation where the source is not public), and the first version that has it. A cache whose first version is not found is kept: each adapter in `src/CacheClear.php` checks at run time that its function (or `LSCWP_V`) exists, so an older version without it is reported as no page cache found. A cache is dropped only if it has no confirmed clear call.
+
+   | Cache | Clear call (`src/CacheClear.php`) | Source file (version read) | First version with it |
+   | --- | --- | --- | --- |
+   | WP Super Cache | `wp_cache_clear_cache()` | `wp-super-cache/wp-cache-phase2.php` (3.1.7) | 0.9.8 |
+   | W3 Total Cache | `w3tc_flush_all()` | `w3-total-cache/w3-total-cache-api.php` (2.11.1); in 0.9.4 at `inc/functions/plugin.php` | 0.9.4 |
+   | WP Rocket | `rocket_clean_domain()` | Premium, not on WordPress.org, so no source was read. Documented at docs.wp-rocket.me (article 92) | First version not found: its source and changelog were not reachable from the build environment |
+   | WP Fastest Cache | `wpfc_clear_all_cache( true )` | `wp-fastest-cache/wpFastestCache.php` (1.5.7) | 0.8.9.7 |
+   | LiteSpeed Cache | `do_action( 'litespeed_purge_all' )`; found when `LSCWP_V` is defined | `litespeed-cache/litespeed-cache.php` defines `LSCWP_V`; `litespeed-cache/src/api.cls.php` adds `Purge::purge_all` to the action (7.9.5) | 3.6.4 for both |
+
+   First versions were found by bisection over the WordPress.org version list (`api.wordpress.org/plugins/info/1.0/<slug>.json`), downloading each release zip and searching its PHP files. Presence was not checked in every version, so a version in between could differ. WP Rocket's version list is not on WordPress.org, so it is unchecked.
 4. **Fallback at the bottom:** whether a bottom bar on themes without `wp_body_open` collides with common consent bars. (The developer, on the test page.)
 5. **Not in v0.2, for Mike (v0.2 planning, 2026-12-26):** several banners, and rules per role or date pattern. They change the product from "one banner" (§1, §7) and the option's size and screen, and may belong in Pro (a free/Pro move, which only Mike decides). Recommendation: leave out of v0.2; decide with the first users' feedback.
 6. **Not in v0.2, for Mike:** `localStorage` dismissal (§13, §15.2) waits for the legal check; recommendation: unchanged.
-7. **Not in v0.2, for Mike:** the F13 list of caches depends on §15.3; no cache function is written in this SPEC because none has been read. Recommendation: the build issue reads each cache's documentation and keeps only the confirmed ones.
+7. **Not in v0.2, for Mike:** the F13 list of caches depends on §15.3; no cache function is written in this SPEC because none has been read. Recommendation: the build issue reads each cache's documentation and keeps only the confirmed ones. (Now read: item 3, 2026-12-27.)
 8. **F12 and a different home origin:** how many sites have the home address on another origin from the admin is unknown; the screen handles it by saying so (flow 12). A server-side loopback request was not chosen, as it can be blocked and is a request the site makes.
 
 ## 16. Sources
