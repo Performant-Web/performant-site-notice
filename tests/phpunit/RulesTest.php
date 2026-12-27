@@ -116,6 +116,32 @@ class RulesTest extends WP_UnitTestCase {
 		$this->assertTrue( Rules::allows( false, array( $a ) ) );
 	}
 
+	public function test_shop_archive_hidden_when_the_shop_page_is_chosen() {
+		if ( ! function_exists( 'wc_get_page_id' ) ) {
+			$this->markTestSkipped( 'WooCommerce is not active; the shop archive rule does not apply.' );
+		}
+		$shop  = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		$other = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		update_option( 'woocommerce_shop_page_id', $shop );
+
+		// WooCommerce gives the product post type its archive when it registers, before this test sets the
+		// option, so turn the archive on here and put it back after.
+		$type = get_post_type_object( 'product' );
+		$had  = $type->has_archive;
+
+		$type->has_archive = 'shop';
+		try {
+			// The behaviour the issue asks for: the shop page's ID hides the shop, and an unchosen shop shows.
+			$this->go_to( home_url( '/?post_type=product' ) );
+			$this->assertTrue( is_shop(), 'the product archive is the shop' );
+			$this->assertFalse( Rules::allows( false, array( $shop ) ), 'shop archive hidden when the shop page is chosen' );
+			$this->assertTrue( Rules::allows( false, array( $other ) ), 'shop archive shown when only another page is chosen' );
+			$this->assertTrue( Rules::allows( false, array() ), 'shop archive shown when nothing is chosen' );
+		} finally {
+			$type->has_archive = $had;
+		}
+	}
+
 	public function test_front_page_and_posts_page() {
 		$front = self::factory()->post->create( array( 'post_type' => 'page' ) );
 		$posts = self::factory()->post->create( array( 'post_type' => 'page' ) );
