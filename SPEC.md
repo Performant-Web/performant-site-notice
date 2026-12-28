@@ -7,7 +7,7 @@
 | Slug | `performant-site-notice` (free on WordPress.org: yes, checked 2026-12-25; recheck before the repo is created) |
 | Status | approved 2026-12-25 |
 | Category | site-health-performance |
-| Last updated | 2026-12-26 |
+| Last updated | 2026-12-28 |
 | Minimum versions | WordPress 6.8, PHP 8.0 (factory `research/PRODUCTION_PROFILE.md`) |
 | Research | factory `research/performant-site-notice.md` |
 | Prefix | `perfnotice_` (options, hooks); namespace `Performant\SiteNotice`; REST `performant-notice/v1` |
@@ -30,7 +30,7 @@ Titles of first-page 1★ reviews for two plugins, read 2026-12-25 (bodies not r
 
 | # | Pain | Source | Our answer |
 | --- | --- | --- | --- |
-| P1 | "Not working anymore", "doesn't work", "Don't waste your time- doesn't show" | [WPFront reviews](https://wordpress.org/support/plugin/wpfront-notification-bar/reviews/?filter=1), [Simple Banner reviews](https://wordpress.org/support/plugin/simple-banner/reviews/?filter=1) | Printed in the page HTML on every theme, with a fallback when the theme lacks `wp_body_open` (F5); a "What visitors see" check is **later** (§7) |
+| P1 | "Not working anymore", "doesn't work", "Don't waste your time- doesn't show" | [WPFront reviews](https://wordpress.org/support/plugin/wpfront-notification-bar/reviews/?filter=1), [Simple Banner reviews](https://wordpress.org/support/plugin/simple-banner/reviews/?filter=1) | Printed in the page HTML on every theme, with a fallback when the theme lacks `wp_body_open` (F5); a "What visitors see" check is **v0.2** (F12, §7) |
 | P2 | "Breaks AJAX" | [WPFront reviews](https://wordpress.org/support/plugin/wpfront-notification-bar/reviews/?filter=1) | Never touches AJAX, REST or admin requests (§6.6) |
 | P3 | "Terrible for top-of-page promo bars" | same | The banner is in the page flow and its space is in the HTML, so nothing jumps (F4) |
 | P4 | "Abandoned" | same | Small code, no outside service, so cheap to keep up (§10, §13) |
@@ -189,11 +189,11 @@ All free, one banner:
 
 | Stored | Where | Default | Removed on uninstall |
 | --- | --- | --- | --- |
-| Message, link, link label, start, end, hide-on-cart-checkout | one option `perfnotice_settings`, autoloaded, under 2 KB | no message | yes, unless "keep data" |
+| Message, link, link label, start, end, hide-on-cart-checkout, keep-data, the schema number (`schema`) | one option `perfnotice_settings`, autoloaded, under 2 KB | no message | yes, unless "keep data" |
 | The visitor's dismissal | the visitor's browser only (§13) | none | not on our side |
 
 - **REST:** `GET/POST /settings`; `manage_options` with the REST nonce.
-- **Hooks:** filter `perfnotice_show( $show )` (a developer can hide it on any request); filter `perfnotice_message( $html )` runs before kses; filter `perfnotice_allowed_html( $tags )` is not offered (the list is fixed).
+- **Hooks:** filter `perfnotice_show( $show, $chosen )` (v0.2 adds `$chosen`; a developer can hide it on any request, never show it where §6.6 forbids); filter `perfnotice_message( $html )` runs before kses; action `perfnotice_loaded` fires once at boot (`Plugin::boot()`); filter `perfnotice_allowed_html( $tags )` is not offered (the list is fixed).
 - **Admin:** Settings → Site Notice. Fields in the order of F1, F2, F6, a preview, and a line saying whether the theme fires `wp_body_open`. States: saved, save failed (nothing changed), date error.
 
 **v0.2 design.** Continues §9; no v0.1 line above changes.
