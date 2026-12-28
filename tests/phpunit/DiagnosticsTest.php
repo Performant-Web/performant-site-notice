@@ -131,6 +131,21 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		$this->assertStringEndsWith( 'Learn more: https://performantweb.com/guides/performant-site-notice/' . $anchor, $problems[0] );
 	}
 
+	public function test_wording_says_what_is_read() {
+		register_theme_directory( PERFNOTICE_DIR . '/tests/e2e/fixtures/themes' );
+		wp_clean_themes_cache();
+		switch_theme( 'perfnotice-lab-body-open-comment' );
+		$this->save( array() );
+		$text = Diagnostics::text();
+		$this->assertStringContainsString( "\nTheme files call wp_body_open: no\n", $text );
+		$this->assertStringContainsString( "\nWP_CACHE constant: ", $text );
+		$this->assertStringNotContainsString( 'Theme fires', $text );
+		$this->assertStringNotContainsString( 'Page cache constant', $text );
+
+		$problems = Diagnostics::problems( true, 'scheduled', true );
+		$this->assertStringStartsWith( 'Problem: The WP_CACHE constant is on, so a page cache may keep serving pages', $problems[0] );
+	}
+
 	public function test_site_health() {
 		$this->save( array() );
 		// Plugin::boot() hooks this only in the admin; the test suite boots as a front-end request.

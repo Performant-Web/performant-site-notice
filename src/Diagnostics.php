@@ -34,20 +34,20 @@ final class Diagnostics {
 		return array(
 			self::SECTION_WORDPRESS => self::wordpress(),
 			self::SECTION_PLUGIN    => array(
-				'Version'                   => PERFNOTICE_VERSION,
-				'Settings schema'           => (string) Lifecycle::SCHEMA,
-				'State'                     => $state,
-				'Message length'            => (string) mb_strlen( wp_strip_all_tags( $notice->message() ) ),
-				'Link'                      => '' !== $notice->link_url() ? 'yes' : 'no',
-				'Start'                     => self::utc( $notice->start() ),
-				'End'                       => self::utc( $notice->end() ),
-				'Hide on cart and checkout' => $notice->hide_on_cart_checkout() ? 'on' : 'off',
-				'Keep data'                 => ! empty( $values['keep_data'] ) ? 'on' : 'off',
-				'Notice version'            => $notice->version(),
-				'Theme fires wp_body_open'  => $fires_open ? 'yes' : 'no',
-				'Placement'                 => $fires_open ? 'top' : 'bottom',
-				'Dismissal storage'         => EarlyScript::STORAGE_KIND,
-				'Log'                       => 'none: the plugin keeps no log',
+				'Version'                       => PERFNOTICE_VERSION,
+				'Settings schema'               => (string) Lifecycle::SCHEMA,
+				'State'                         => $state,
+				'Message length'                => (string) mb_strlen( wp_strip_all_tags( $notice->message() ) ),
+				'Link'                          => '' !== $notice->link_url() ? 'yes' : 'no',
+				'Start'                         => self::utc( $notice->start() ),
+				'End'                           => self::utc( $notice->end() ),
+				'Hide on cart and checkout'     => $notice->hide_on_cart_checkout() ? 'on' : 'off',
+				'Keep data'                     => ! empty( $values['keep_data'] ) ? 'on' : 'off',
+				'Notice version'                => $notice->version(),
+				'Theme files call wp_body_open' => $fires_open ? 'yes' : 'no',
+				'Placement'                     => $fires_open ? 'top' : 'bottom',
+				'Dismissal storage'             => EarlyScript::STORAGE_KIND,
+				'Log'                           => 'none: the plugin keeps no log',
 			),
 			self::SECTION_PLUGINS   => self::plugins(),
 			self::SECTION_PROBLEMS  => self::problems( $fires_open, $state, self::page_cache_on() ),
@@ -126,7 +126,7 @@ final class Diagnostics {
 			'Web server'           => '' !== $server ? $server : 'unknown',
 			'Multisite'            => is_multisite() ? 'yes' : 'no',
 			'Object cache drop-in' => wp_using_ext_object_cache() ? 'yes' : 'no',
-			'Page cache constant'  => self::page_cache_on() ? 'on' : 'off',
+			'WP_CACHE constant'    => self::page_cache_on() ? 'on' : 'off',
 			'Home URL'             => ( $home['scheme'] ?? '' ) . '://' . ( $home['host'] ?? '' ),
 			'WooCommerce'          => defined( 'WC_VERSION' ) ? (string) constant( 'WC_VERSION' ) : 'not active',
 			'Theme'                => $theme->get( 'Name' ) . ' ' . $theme->get( 'Version' ) . ' (' . ( wp_is_block_theme() ? 'block' : 'classic' ) . ')',
@@ -171,10 +171,10 @@ final class Diagnostics {
 	public static function problems( bool $fires_open, string $state, bool $page_cache ): array {
 		$out = array();
 		if ( ! $fires_open ) {
-			$out[] = 'Problem: The notice shows at the bottom of the screen because the theme does not call wp_body_open. Fix: ask the theme\'s author to add wp_body_open() after <body>, or switch to a theme that does. Learn more: ' . self::LEARN_MORE . '#wp-body-open';
+			$out[] = 'Problem: The notice shows at the bottom of the screen because the theme\'s files do not call wp_body_open. Fix: ask the theme\'s author to add wp_body_open() after <body>, or switch to a theme that does. Learn more: ' . self::LEARN_MORE . '#wp-body-open';
 		}
 		if ( $page_cache && Schedule::STATE_SCHEDULED === $state ) {
-			$out[] = 'Problem: A page cache may keep serving pages without the notice after its start date until the cache refreshes. Fix: clear the page cache once the notice starts. Learn more: ' . self::LEARN_MORE . '#page-cache';
+			$out[] = 'Problem: The WP_CACHE constant is on, so a page cache may keep serving pages without the notice after its start date until the cache refreshes. Fix: clear the page cache once the notice starts. Learn more: ' . self::LEARN_MORE . '#page-cache';
 		}
 		return $out;
 	}

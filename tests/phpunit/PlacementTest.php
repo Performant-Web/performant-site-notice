@@ -104,6 +104,9 @@ class PlacementTest extends WP_UnitTestCase {
 
 		switch_theme( 'perfnotice-lab-no-body-open' );
 		$this->assertFalse( Placement::theme_fires_body_open(), 'classic theme without wp_body_open' );
+
+		switch_theme( 'perfnotice-lab-body-open-comment' );
+		$this->assertFalse( Placement::theme_fires_body_open(), 'wp_body_open only in comments' );
 	}
 
 	public function test_block_theme_fires_body_open() {

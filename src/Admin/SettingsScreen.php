@@ -120,9 +120,9 @@ final class SettingsScreen {
 	 */
 	public static function theme_line(): string {
 		if ( Placement::theme_fires_body_open() ) {
-			return __( 'Your theme supports wp_body_open, so the notice shows at the top of every page.', 'performant-site-notice' );
+			return __( "Your theme's files call wp_body_open, so the notice shows at the top of every page.", 'performant-site-notice' );
 		}
-		return __( "Your theme doesn't call wp_body_open, so the notice shows fixed at the bottom of the screen instead. A cookie consent bar there stays on top of it.", 'performant-site-notice' );
+		return __( "Your theme's files don't call wp_body_open, so the notice shows fixed at the bottom of the screen instead. A cookie consent bar there stays on top of it.", 'performant-site-notice' );
 	}
 
 	/**

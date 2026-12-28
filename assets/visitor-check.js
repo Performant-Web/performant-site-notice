@@ -41,7 +41,7 @@
 			return __( 'This page may be on your "Hide on these pages" list, or be the cart or checkout.', 'performant-site-notice' );
 		}
 		if ( ! data.bodyOpen ) {
-			return __( "Your theme doesn't call wp_body_open, so the notice should be fixed at the bottom; if it isn't, the theme may not call wp_footer either.", 'performant-site-notice' );
+			return __( "Your theme's files don't call wp_body_open, so the notice should be fixed at the bottom; if it isn't, the theme may not call wp_footer either.", 'performant-site-notice' );
 		}
 		return __( 'A page cache may keep an old copy of this page. Clear your page cache, then check again.', 'performant-site-notice' );
 	}

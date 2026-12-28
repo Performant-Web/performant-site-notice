@@ -79,7 +79,7 @@ final class Placement {
 	}
 
 	/**
-	 * Whether any PHP file under a folder mentions wp_body_open. Stops at the first match.
+	 * Whether any PHP file under a folder calls wp_body_open. Stops at the first match.
 	 *
 	 * @param string $dir An absolute folder path.
 	 * @return bool
@@ -101,7 +101,7 @@ final class Placement {
 		);
 
 		foreach ( $files as $file ) {
-			if ( $file->isFile() && 'php' === $file->getExtension() && self::file_mentions_body_open( $file->getPathname() ) ) {
+			if ( $file->isFile() && 'php' === $file->getExtension() && self::file_calls_body_open( $file->getPathname() ) ) {
 				return true;
 			}
 		}
@@ -109,16 +109,40 @@ final class Placement {
 	}
 
 	/**
-	 * Whether one file contains the wp_body_open call. An unreadable file counts as no; no warning is logged.
+	 * Whether one file calls wp_body_open in code, not in a comment. An unreadable file counts as no; no warning is logged.
 	 *
 	 * @param string $path An absolute file path.
 	 * @return bool
 	 */
-	private static function file_mentions_body_open( string $path ): bool {
+	private static function file_calls_body_open( string $path ): bool {
 		if ( ! is_readable( $path ) ) {
 			return false;
 		}
 		$contents = file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local theme file.
-		return false !== $contents && false !== strpos( $contents, 'wp_body_open' );
+		return false !== $contents && self::code_calls_body_open( $contents );
+	}
+
+	/**
+	 * Whether PHP source calls wp_body_open() or does do_action( 'wp_body_open' ), ignoring comments.
+	 *
+	 * @param string $source PHP source.
+	 * @return bool
+	 */
+	private static function code_calls_body_open( string $source ): bool {
+		if ( false === strpos( $source, 'wp_body_open' ) ) {
+			return false;
+		}
+		foreach ( token_get_all( $source ) as $token ) {
+			if ( ! is_array( $token ) ) {
+				continue;
+			}
+			if ( T_STRING === $token[0] && 'wp_body_open' === $token[1] ) {
+				return true;
+			}
+			if ( T_CONSTANT_ENCAPSED_STRING === $token[0] && in_array( $token[1], array( "'wp_body_open'", '"wp_body_open"' ), true ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 }
