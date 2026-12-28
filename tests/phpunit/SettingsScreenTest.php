@@ -54,7 +54,13 @@ class SettingsScreenTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '>Back soon</textarea>', $html );
 		$this->assertStringContainsString( 'value="https://example.com/x"', $html );
 		$this->assertStringContainsString( 'maxlength="300"', $html );
-		$this->assertStringNotContainsString( 'perfnotice-hide_on_cart_checkout', $html );
+		// The cart and checkout checkbox is there only when WooCommerce is active (test_woocommerce_checkbox_when_active).
+		// Checks the real WooCommerce function, not the class, which a stub in another test can define.
+		if ( function_exists( 'wc_get_page_id' ) ) {
+			$this->assertStringContainsString( 'perfnotice-hide_on_cart_checkout', $html );
+		} else {
+			$this->assertStringNotContainsString( 'perfnotice-hide_on_cart_checkout', $html );
+		}
 		$this->assertStringContainsString( 'A page cache may keep the old page for a while.', $html );
 	}
 

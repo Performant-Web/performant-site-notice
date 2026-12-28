@@ -7,6 +7,7 @@
 
 namespace Performant\SiteNotice\Tests;
 
+use Performant\SiteNotice\PageList;
 use Performant\SiteNotice\Rules;
 use WP_UnitTestCase;
 
@@ -44,6 +45,23 @@ class RulesTest extends WP_UnitTestCase {
 		$this->assertTrue( Rules::allows( true ), '404' );
 	}
 
+	/**
+	 * WooCommerce caches "is this the cart or checkout page" per process, on the first call. Earlier tests make that
+	 * call on other pages, so clear the cache before a test that moves to the cart or checkout.
+	 */
+	private function reset_woocommerce_page_cache() {
+		$class = 'Automattic\\WooCommerce\\Blocks\\Utils\\CartCheckoutUtils';
+		if ( ! class_exists( $class ) ) {
+			return;
+		}
+		$reflection = new \ReflectionClass( $class );
+		foreach ( array( 'is_cart_page', 'is_checkout_page' ) as $name ) {
+			if ( $reflection->hasProperty( $name ) ) {
+				$reflection->getProperty( $name )->setValue( null, null );
+			}
+		}
+	}
+
 	public function test_filter_hides_on_home() {
 		$this->go_to( home_url( '/' ) );
 		add_filter( 'perfnotice_show', '__return_false' );
@@ -60,12 +78,31 @@ class RulesTest extends WP_UnitTestCase {
 		if ( ! function_exists( 'wc_get_page_id' ) ) {
 			$this->markTestSkipped( 'WooCommerce is not active; cart and checkout rules do not apply.' );
 		}
+		// A fresh WooCommerce install has no cart, checkout or shop pages; the rules need them to exist and be chosen.
+		$cart     = self::factory()->post->create(
+			array(
+				'post_type'    => 'page',
+				'post_content' => '[woocommerce_cart]',
+			)
+		);
+		$checkout = self::factory()->post->create(
+			array(
+				'post_type'    => 'page',
+				'post_content' => '[woocommerce_checkout]',
+			)
+		);
+		$shop     = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		update_option( 'woocommerce_cart_page_id', $cart );
+		update_option( 'woocommerce_checkout_page_id', $checkout );
+		update_option( 'woocommerce_shop_page_id', $shop );
 
-		$this->go_to( get_permalink( wc_get_page_id( 'cart' ) ) );
+		$this->reset_woocommerce_page_cache();
+		$this->go_to( get_permalink( $cart ) );
 		$this->assertFalse( Rules::allows( true ), 'cart hidden when asked' );
 		$this->assertTrue( Rules::allows( false ), 'cart shown when not asked' );
 
-		$this->go_to( get_permalink( wc_get_page_id( 'checkout' ) ) );
+		$this->reset_woocommerce_page_cache();
+		$this->go_to( get_permalink( $checkout ) );
 		$this->assertFalse( Rules::allows( true ), 'checkout hidden when asked' );
 		$this->assertTrue( Rules::allows( false ), 'checkout shown when not asked' );
 
@@ -75,10 +112,12 @@ class RulesTest extends WP_UnitTestCase {
 				'post_content' => '[woocommerce_cart]',
 			)
 		);
+		$this->reset_woocommerce_page_cache();
 		$this->go_to( get_permalink( $shortcode_page ) );
 		$this->assertFalse( Rules::allows( true ), 'cart shortcode page hidden when asked' );
 
-		$this->go_to( get_permalink( wc_get_page_id( 'shop' ) ) );
+		$this->reset_woocommerce_page_cache();
+		$this->go_to( get_permalink( $shop ) );
 		$this->assertTrue( Rules::allows( true ), 'shop page shown' );
 	}
 
@@ -137,6 +176,38 @@ class RulesTest extends WP_UnitTestCase {
 			$this->assertFalse( Rules::allows( false, array( $shop ) ), 'shop archive hidden when the shop page is chosen' );
 			$this->assertTrue( Rules::allows( false, array( $other ) ), 'shop archive shown when only another page is chosen' );
 			$this->assertTrue( Rules::allows( false, array() ), 'shop archive shown when nothing is chosen' );
+		} finally {
+			$type->has_archive = $had;
+		}
+	}
+
+	/**
+	 * Isolates PageList::matches() lines 96–99: the shop archive is the main query, its queried object is not the
+	 * shop page, so only the is_shop() branch can decide.
+	 */
+	public function test_shop_archive_matches_only_when_the_shop_page_is_chosen() {
+		if ( ! function_exists( 'wc_get_page_id' ) ) {
+			$this->markTestSkipped( 'WooCommerce is not active; the shop archive rule does not apply.' );
+		}
+		$shop  = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		$other = self::factory()->post->create( array( 'post_type' => 'page' ) );
+
+		$type = get_post_type_object( 'product' );
+		$had  = $type->has_archive;
+
+		$type->has_archive = 'shop';
+		try {
+			// With the shop page already chosen, WooCommerce makes the product archive's queried object that page,
+			// which the line above the branch catches. Set the option after the request, so the archive is queried
+			// with no shop page and only the is_shop() branch can match.
+			delete_option( 'woocommerce_shop_page_id' );
+			$this->go_to( home_url( '/?post_type=product' ) );
+			update_option( 'woocommerce_shop_page_id', $shop );
+			$this->assertTrue( is_shop(), 'the product archive is the shop' );
+			$this->assertNotSame( $shop, (int) get_queried_object_id(), 'the queried object is not the shop page' );
+			$this->assertTrue( PageList::matches( array( $shop ) ), 'shop archive matches when the shop page is chosen' );
+			$this->assertFalse( PageList::matches( array( $other ) ), 'shop archive does not match when only another page is chosen' );
+			$this->assertFalse( PageList::matches( array() ), 'shop archive does not match when nothing is chosen' );
 		} finally {
 			$type->has_archive = $had;
 		}
