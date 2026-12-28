@@ -1,6 +1,7 @@
 # Files left out of the wordpress.org build (used by CI's Plugin Check job and, later, the release job).
 .git
 .github
+.claude
 .gitignore
 .distignore
 .wp-env.json
