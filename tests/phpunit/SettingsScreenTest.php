@@ -85,10 +85,10 @@ class SettingsScreenTest extends WP_UnitTestCase {
 		register_theme_directory( PERFNOTICE_DIR . '/tests/e2e/fixtures/themes' );
 		wp_clean_themes_cache();
 		switch_theme( 'perfnotice-lab-no-body-open' );
-		$this->assertStringContainsString( "doesn't call wp_body_open", SettingsScreen::theme_line() );
+		$this->assertSame( "Your theme's files don't call wp_body_open, so the notice shows fixed at the bottom of the screen instead. A cookie consent bar there stays on top of it.", SettingsScreen::theme_line() );
 
 		switch_theme( 'perfnotice-lab-sticky-header' );
-		$this->assertStringContainsString( 'supports wp_body_open', SettingsScreen::theme_line() );
+		$this->assertSame( "Your theme's files call wp_body_open, so the notice shows at the top of every page.", SettingsScreen::theme_line() );
 	}
 
 	public function test_assets_only_here() {
