@@ -35,7 +35,7 @@ What it never does:
 * No tracking of views or clicks.
 * Nothing added to AJAX, REST, cron, feeds, login or admin pages.
 
-Works behind page caches. The notice is printed in every page with its dates, and the visitor's browser hides it outside those dates, so a cached page never shows a stale notice.
+Works behind page caches. The notice is printed in the page with its dates, and the visitor's browser hides it outside those dates. A cached copy can still show an old message, or no notice, until the cache refreshes: clear your page cache after you save (see the FAQ).
 
 == Frequently Asked Questions ==
 
@@ -61,7 +61,7 @@ Press "Check what visitors see" and your own browser loads your home page, or an
 
 = Does it slow my site? =
 
-No work is done on pages when no notice is active. When one is, it adds under 1 KB of script and 1 KB of CSS inline, no extra requests and no layout shift.
+When no notice is active, a page only reads one saved setting and adds nothing. When one is, it adds under 1 KB of script and 1 KB of CSS inline, no extra requests and no layout shift.
 
 = What do these messages mean? =
 
@@ -105,7 +105,7 @@ The perfnotice_message filter changes the message before it is cleaned:
 
 = Where does the notice show if my theme doesn't support wp_body_open? =
 
-At the bottom of the screen, fixed in place. If a cookie consent bar is also shown there, the consent bar stays on top until the visitor answers it; then the notice is visible.
+At the bottom of the screen, fixed in place. The notice sits at stacking level 999. A cookie consent bar set above that level stays on top of the notice until the visitor answers it; then the notice is visible.
 
 == Privacy ==
 
@@ -123,7 +123,6 @@ Deleting the plugin removes its settings unless "Keep the notice's settings when
 * The "What visitors see" check on the settings screen loads a page of your site in your browser, without your login, only when you press it.
 * The settings screen has a "Clear page caches when I save" box (on by default), and the save says which known page caches it cleared.
 * New developer hooks: perfnotice_show gets a second argument, $chosen, and the perfnotice_saved action runs after each successful save.
-* Fixed: saving with no chosen pages was refused.
 * Upgrading changes nothing visitors see until you set something.
 
 = 0.1.0 =
@@ -135,4 +134,4 @@ Deleting the plugin removes its settings unless "Keep the notice's settings when
 * Settings screen: "Saving needs JavaScript." shows without JavaScript, and the screen's text can be translated.
 * Copy diagnostics: a plain-text block on the settings screen and in Site Health → Info for support requests. Nothing personal, nothing sent.
 * Uninstall removes the settings on every site unless "keep data" is ticked on that site.
-* On themes without wp_body_open, the bottom notice stays under a cookie consent bar until the visitor answers it (tested).
+* On themes without wp_body_open, the bottom notice sits under any cookie consent bar set above its stacking level (999) until the visitor answers it (tested).
