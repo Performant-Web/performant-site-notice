@@ -7,7 +7,7 @@ const LAB_THEMES = [ 'perfnotice-lab-no-body-open', 'perfnotice-lab-sticky-heade
 const PREVIOUS_THEME = 'wp-content/perfnotice-lab-previous-theme';
 
 /** Run a command on the tests site; a failure throws with what the command printed. */
-function run( script: string ): string {
+export function run( script: string ): string {
 	const marker = '__perfnotice_exit__';
 	const out = testsCli( `( ${ script } ) 2>&1; echo ${ marker }$?` );
 	const at = out.lastIndexOf( marker );
