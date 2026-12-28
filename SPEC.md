@@ -252,6 +252,7 @@ All free, one banner:
 | Flow 10 (v0.2) | `tests/phpunit/PageListTest.php`, `tests/e2e/chosen-pages.spec.ts` | Absent on chosen pages, present elsewhere; limit, empty, missing and 403 states |
 | Flow 11 (v0.2) | `tests/phpunit/ColoursTest.php`, `tests/e2e/colours.spec.ts` | Only valid hex in the CSS; pair rule; contrast warning; shift 0; no font request |
 | Flow 12 (v0.2) | `tests/e2e/visitor-check.spec.ts` | Each state of the check; the only request is to the home page; none until pressed |
+| §11, flow 13 | `tests/e2e/conflict.spec.ts` (nightly) | With each wordpress.org plugin of §11 active, a signed-out page has the banner once, in `<body>`; saving clears each cache |
 | Flow 13 (v0.2) | `tests/phpunit/CacheClearTest.php` | Clear called once on a good save only; failure caught; none on page loads |
 | §6.9, §10 (v0.2) | the front-end query budget in `bin/check` | +0 with chosen pages and colours set |
 
