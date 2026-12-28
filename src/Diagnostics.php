@@ -46,7 +46,7 @@ final class Diagnostics {
 				'Notice version'            => $notice->version(),
 				'Theme fires wp_body_open'  => $fires_open ? 'yes' : 'no',
 				'Placement'                 => $fires_open ? 'top' : 'bottom',
-				'Dismissal storage'         => 'sessionStorage',
+				'Dismissal storage'         => EarlyScript::STORAGE_KIND,
 				'Log'                       => 'none: the plugin keeps no log',
 			),
 			self::SECTION_PLUGINS   => self::plugins(),

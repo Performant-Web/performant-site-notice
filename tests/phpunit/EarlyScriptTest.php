@@ -54,4 +54,13 @@ class EarlyScriptTest extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'setItem', $early );
 		$this->assertStringContainsString( 'setItem', $close );
 	}
+
+	/**
+	 * Both scripts reach storage through STORAGE_KIND, so a storage word typed into either one would fail here.
+	 */
+	public function test_both_scripts_use_the_storage_kind() {
+		$kind = 'window[' . wp_json_encode( EarlyScript::STORAGE_KIND ) . ']';
+		$this->assertStringContainsString( $kind . '.getItem(', EarlyScript::script( $this->notice() ) );
+		$this->assertStringContainsString( $kind . '.setItem(', DismissScript::script() );
+	}
 }

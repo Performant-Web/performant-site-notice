@@ -22,7 +22,7 @@ final class DismissScript {
 	public static function script(): string {
 		return "document.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest('.perfnotice__close');if(!c)return;"
 			. "document.documentElement.classList.add('perfnotice-hide');"
-			. 'try{sessionStorage.setItem(' . wp_json_encode( EarlyScript::STORAGE_KEY )
+			. 'try{window[' . wp_json_encode( EarlyScript::STORAGE_KIND ) . '].setItem(' . wp_json_encode( EarlyScript::STORAGE_KEY )
 			. ",c.closest('.perfnotice').getAttribute('data-version'))}catch(x){}});";
 	}
 }

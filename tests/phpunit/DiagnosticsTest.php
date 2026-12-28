@@ -8,6 +8,7 @@
 namespace Performant\SiteNotice\Tests;
 
 use Performant\SiteNotice\Diagnostics;
+use Performant\SiteNotice\EarlyScript;
 use Performant\SiteNotice\Placement;
 use WP_UnitTestCase;
 
@@ -64,6 +65,8 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( "\nVersion: " . PERFNOTICE_VERSION . "\n", $text );
 		$this->assertStringContainsString( "\nState: active\n", $text );
 		$this->assertStringContainsString( "\nDismissal storage: sessionStorage\n", $text );
+		// The same word the scripts write with: a literal here alone would drift from them.
+		$this->assertStringContainsString( "\nDismissal storage: " . EarlyScript::STORAGE_KIND . "\n", $text );
 		$this->assertStringContainsString( "\nLog: none: the plugin keeps no log\n", $text );
 	}
 
