@@ -7,6 +7,7 @@
 
 namespace Performant\SiteNotice\Tests;
 
+use Performant\SiteNotice\EarlyScript;
 use WP_UnitTestCase;
 
 /**
@@ -63,6 +64,7 @@ class ReadmeTest extends WP_UnitTestCase {
 	public function test_storage_named(): void {
 		$readme = $this->readme();
 		$this->assertStringContainsString( 'sessionStorage', $readme );
+		$this->assertStringContainsString( EarlyScript::STORAGE_KIND, $readme );
 		$this->assertStringNotContainsString( 'localStorage', $readme );
 	}
 }
