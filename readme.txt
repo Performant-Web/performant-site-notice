@@ -1,4 +1,5 @@
 === Performant Site Notice ===
+Contributors: performantweb
 Tags: notification bar, announcement bar, banner, site notice, top bar
 Requires at least: 6.8
 Tested up to: 7.2
