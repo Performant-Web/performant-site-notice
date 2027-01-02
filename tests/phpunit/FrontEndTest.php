@@ -166,8 +166,7 @@ class FrontEndTest extends WP_UnitTestCase {
 	}
 
 	public function test_admin_boot_adds_nothing() {
-		$booted = new ReflectionProperty( Plugin::class, 'booted' );
-		$booted->setAccessible( true );
+		$booted = perfnotice_accessible( new ReflectionProperty( Plugin::class, 'booted' ) );
 		remove_action( 'template_redirect', array( Plugin::class, 'front_end' ) );
 		$booted->setValue( null, false );
 		set_current_screen( 'dashboard' );
